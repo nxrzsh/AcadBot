@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AcadBot — KSIT</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+
+  <!-- Animated background canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- ── Login Screen ── -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-glow"></div>
+      <div class="login-logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-pulse"></span>
+      </div>
+      <h1 class="gradient-text">AcadBot</h1>
+      <p class="login-sub">K S Institute of Technology</p>
+      <div class="login-divider"></div>
+      <form id="login-form" autocomplete="off">
+        <div class="input-group">
+          <span class="input-icon">◈</span>
+          <input type="text" id="usn-input" placeholder="USN (e.g. 1KS22CS090)" required/>
+          <div class="input-line"></div>
+        </div>
+        <div class="input-group">
+          <span class="input-icon">◉</span>
+          <input type="password" id="pass-input" placeholder="Password" required/>
+          <div class="input-line"></div>
+        </div>
+        <button type="submit" class="login-btn">
+          <span class="btn-text">INITIALIZE SESSION</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <p id="login-error" class="error-msg"></p>
+      </form>
+      <p class="login-footer">Secure · Token-Aware · AI-Powered</p>
+    </div>
+  </div>
+
+  <!-- ── Chat Screen ── -->
+  <div id="chat-screen" class="hidden">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-icon">⬡</span>
+        <div>
+          <div class="brand-name gradient-text">AcadBot</div>
+          <div class="brand-tag">KSIT Neural Advisory</div>
+        </div>
+        <div class="status-dot"></div>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="profile-avatar" id="profile-avatar">N</div>
+        <div class="profile-info">
+          <div class="profile-name" id="student-name">—</div>
+          <div class="profile-usn" id="student-usn">—</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">QUICK ACCESS</div>
+      <div class="quick-links">
+        <button class="qlink" onclick="sendQuick('What are my current courses?')">
+          <span class="qlink-icon">◈</span> Current Courses
+        </button>
+        <button class="qlink" onclick="sendQuick('What is my attendance percentage?')">
+          <span class="qlink-icon">◈</span> My Attendance
+        </button>
+        <button class="qlink" onclick="sendQuick('Do I have any backlogs?')">
+          <span class="qlink-icon">◈</span> Backlogs
+        </button>
+        <button class="qlink" onclick="sendQuick('What is my GPA?')">
+          <span class="qlink-icon">◈</span> My GPA
+        </button>
+        <button class="qlink" onclick="sendQuick('What is the exam attendance policy?')">
+          <span class="qlink-icon">◈</span> Attendance Policy
+        </button>
+        <button class="qlink" onclick="sendQuick('What are the library timings?')">
+          <span class="qlink-icon">◈</span> Library Timings
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="foot-btn" onclick="clearChat()">
+          <span>⟳</span> Clear Chat
+        </button>
+        <button class="foot-btn danger" onclick="logout()">
+          <span>⏻</span> Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main chat -->
+    <div class="chat-main">
+      <div class="chat-topbar">
+        <div class="topbar-left">
+          <div class="topbar-indicator"></div>
+          <div>
+            <div class="topbar-title">Academic Advisory System</div>
+            <div class="topbar-sub">AI-powered · Real-time · Secure</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-badge">ONLINE</div>
+        </div>
+      </div>
+
+      <div id="messages" class="messages"></div>
+
+      <div class="input-bar">
+        <div class="input-wrapper">
+          <input
+            type="text"
+            id="msg-input"
+            placeholder="Enter query..."
+            onkeydown="handleKey(event)"
+            autocomplete="off"
+          />
+        </div>
+        <button id="send-btn" onclick="sendMessage()">
+          <span class="send-icon">⟫</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

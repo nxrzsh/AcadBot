@@ -1,0 +1,108 @@
+{
+  "college": {
+    "name": "K S Institute of Technology",
+    "location": "Bangalore, Karnataka",
+    "affiliated_to": "Visvesvaraya Technological University (VTU)",
+    "departments": ["Computer Science", "Electronics", "Mechanical", "Civil", "ISE"],
+    "working_hours": "9:00 AM to 5:00 PM, Monday to Saturday",
+    "exam_policy": "Minimum 75% attendance required to appear for exams. Students below 75% may be detained.",
+    "grading_policy": "O (90-100), A+ (80-89), A (70-79), B+ (60-69), B (55-59), C (50-54), P (40-49), F (below 40)",
+    "backlog_policy": "Students can appear for backlog exams in subsequent semesters. Max 4 backlogs allowed to proceed to next year.",
+    "internship_policy": "6th semester students are eligible for internships. Internship completion report must be submitted to the department.",
+    "library_timings": "8:30 AM to 6:00 PM on weekdays",
+    "fee_payment_deadline": "Fee must be paid within the first 30 days of each semester.",
+    "contact_email": "info@ksit.edu.in",
+    "contact_phone": "+91-80-28432945"
+  },
+  "courses": {
+    "CS": [
+      {"code": "CS301", "name": "Data Structures", "credits": 4, "semester": 3, "incharge": "Dr. Priya Menon"},
+      {"code": "CS302", "name": "Computer Organization", "credits": 4, "semester": 3, "incharge": "Prof. Ramesh Nair"},
+      {"code": "CS303", "name": "Discrete Mathematics", "credits": 3, "semester": 3, "incharge": "Dr. Anitha Krishnan"},
+      {"code": "CS401", "name": "Algorithms", "credits": 4, "semester": 4, "incharge": "Dr. Suresh Babu"},
+      {"code": "CS402", "name": "Operating Systems", "credits": 4, "semester": 4, "incharge": "Prof. Deepika Rao"},
+      {"code": "CS403", "name": "Database Management Systems", "credits": 4, "semester": 4, "incharge": "Dr. Kiran Shetty"},
+      {"code": "CS501", "name": "Computer Networks", "credits": 4, "semester": 5, "incharge": "Prof. Manjunath G"},
+      {"code": "CS502", "name": "Machine Learning", "credits": 4, "semester": 5, "incharge": "Dr. Lakshmi Prasad"},
+      {"code": "CS503", "name": "Software Engineering", "credits": 3, "semester": 5, "incharge": "Prof. Vinod Kumar"},
+      {"code": "CS601", "name": "Artificial Intelligence", "credits": 4, "semester": 6, "incharge": "Dr. Meghana Iyengar"},
+      {"code": "CS602", "name": "Cloud Computing", "credits": 3, "semester": 6, "incharge": "Prof. Arjun Desai"},
+      {"code": "CS603", "name": "Compiler Design", "credits": 4, "semester": 6, "incharge": "Dr. Rohit Verma"},
+      {"code": "CS701", "name": "Deep Learning", "credits": 4, "semester": 7, "incharge": "Dr. Swetha Narayan"},
+      {"code": "CS702", "name": "Information Security", "credits": 3, "semester": 7, "incharge": "Prof. Harish Gowda"},
+      {"code": "CS801", "name": "Project Work", "credits": 8, "semester": 8, "incharge": "Dr. Priya Menon"}
+    ]
+  },
+  "students": [
+    {
+      "name": "Naresh Kumar N",
+      "usn": "1KS22CS090",
+      "password": "naresh123",
+      "department": "Computer Science",
+      "current_semester": 6,
+      "gpa": 8.4,
+      "attendance": 82,
+      "completed_courses": ["CS301","CS302","CS303","CS401","CS402","CS403","CS501","CS502","CS503"],
+      "current_courses": ["CS601","CS602","CS603"],
+      "backlogs": [],
+      "internship_status": "Ongoing - AI Automation Engineer at CompassionAI",
+      "fee_status": "Paid"
+    },
+    {
+      "name": "Riya Sharma",
+      "usn": "1KS22CS045",
+      "password": "riya123",
+      "department": "Computer Science",
+      "current_semester": 6,
+      "gpa": 7.9,
+      "attendance": 68,
+      "completed_courses": ["CS301","CS302","CS303","CS401","CS402","CS403","CS501","CS502","CS503"],
+      "current_courses": ["CS601","CS602","CS603"],
+      "backlogs": ["CS402"],
+      "internship_status": "Not started",
+      "fee_status": "Paid"
+    },
+    {
+      "name": "Aditya Rao",
+      "usn": "1KS22CS012",
+      "password": "aditya123",
+      "department": "Computer Science",
+      "current_semester": 4,
+      "gpa": 9.1,
+      "attendance": 91,
+      "completed_courses": ["CS301","CS302","CS303"],
+      "current_courses": ["CS401","CS402","CS403"],
+      "backlogs": [],
+      "internship_status": "Not eligible yet",
+      "fee_status": "Paid"
+    },
+    {
+      "name": "Sneha Patil",
+      "usn": "1KS21CS078",
+      "password": "sneha123",
+      "department": "Computer Science",
+      "current_semester": 7,
+      "gpa": 6.8,
+      "attendance": 76,
+      "completed_courses": ["CS301","CS302","CS303","CS401","CS402","CS403","CS501","CS502","CS503","CS601","CS602","CS603"],
+      "current_courses": ["CS701","CS702"],
+      "backlogs": ["CS303","CS503"],
+      "internship_status": "Completed - Infosys",
+      "fee_status": "Pending"
+    },
+    {
+      "name": "Mohammed Faisal",
+      "usn": "1KS22CS033",
+      "password": "faisal123",
+      "department": "Computer Science",
+      "current_semester": 6,
+      "gpa": 8.0,
+      "attendance": 85,
+      "completed_courses": ["CS301","CS302","CS303","CS401","CS402","CS403","CS501","CS502","CS503"],
+      "current_courses": ["CS601","CS602","CS603"],
+      "backlogs": [],
+      "internship_status": "Not started",
+      "fee_status": "Paid"
+    }
+  ]
+}
