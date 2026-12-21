@@ -37,7 +37,6 @@
     {
       "name": "Test Student One",
       "usn": "1XX00CS001",
-      "password": "test123",
       "department": "Computer Science",
       "current_semester": 6,
       "gpa": 8.4,
@@ -51,7 +50,6 @@
     {
       "name": "Riya Sharma",
       "usn": "1KS22CS045",
-      "password": "riya123",
       "department": "Computer Science",
       "current_semester": 6,
       "gpa": 7.9,
@@ -65,7 +63,6 @@
     {
       "name": "Aditya Rao",
       "usn": "1KS22CS012",
-      "password": "aditya123",
       "department": "Computer Science",
       "current_semester": 4,
       "gpa": 9.1,
@@ -79,7 +76,6 @@
     {
       "name": "Sneha Patil",
       "usn": "1KS21CS078",
-      "password": "sneha123",
       "department": "Computer Science",
       "current_semester": 7,
       "gpa": 6.8,
@@ -93,7 +89,6 @@
     {
       "name": "Mohammed Faisal",
       "usn": "1KS22CS033",
-      "password": "faisal123",
       "department": "Computer Science",
       "current_semester": 6,
       "gpa": 8.0,
