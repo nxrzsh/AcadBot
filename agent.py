@@ -1,12 +1,12 @@
-from groq import Groq
+from groq import AsyncGroq
 from config import settings
 
 # To switch to OpenAI later:
-# from openai import OpenAI
-# client = OpenAI(api_key=settings.OPENAI_API_KEY)
+# from openai import AsyncOpenAI
+# client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 # model = "gpt-4o-mini"
 
-client = Groq(api_key=settings.GROQ_API_KEY)
+client = AsyncGroq(api_key=settings.GROQ_API_KEY)
 MODEL = "llama-3.1-8b-instant"
 
 SYSTEM_PROMPT = """You are AcadBot, an academic advisory assistant for K S Institute of Technology, Bangalore.
@@ -14,27 +14,23 @@ Help students with courses, grades, attendance, backlogs, fees, and college poli
 Use the student profile and context provided. Be concise, friendly, and accurate.
 If information is not in the provided data, say so and suggest contacting the college office."""
 
-def _summarize(messages: list) -> str:
-    text = "\n".join([f"{m['role']}: {m['content']}" for m in messages])
-    resp = client.chat.completions.create(
+async def summarize(previous_summary: str, messages: list) -> str:
+    """Fold `messages` into `previous_summary`. Only new messages are sent each time."""
+    text = "\n".join(f"{m['role']}: {m['content']}" for m in messages)
+    if previous_summary:
+        text = f"Existing summary:\n{previous_summary}\n\nNew messages:\n{text}"
+    resp = await client.chat.completions.create(
         model=MODEL,
         messages=[
-            {"role": "system", "content": "Summarize this conversation in 2-3 sentences, keeping key academic facts."},
+            {"role": "system", "content": "Update the conversation summary in 2-4 sentences, keeping key academic facts."},
             {"role": "user", "content": text}
         ],
-        max_tokens=150
+        max_tokens=200
     )
     return resp.choices[0].message.content
 
-def get_response(student: dict, history: list, user_message: str, rag_chunks: list) -> str:
-    # Rolling summarization — keep last 6 turns, summarize the rest
-    summary = ""
-    messages = history
-    if len(history) > 10:
-        summary = _summarize(history[:-6])
-        messages = history[-6:]
-
-    # Build system context
+async def get_response(student: dict, summary: str, messages: list, user_message: str, rag_chunks: list) -> str:
+    """`summary` and `messages` come from history.compact(); this function only builds the prompt."""
     system = SYSTEM_PROMPT
     system += f"""
 
@@ -60,7 +56,7 @@ Student Profile:
     prompt += [{"role": m["role"], "content": m["content"]} for m in messages]
     prompt.append({"role": "user", "content": user_message})
 
-    resp = client.chat.completions.create(
+    resp = await client.chat.completions.create(
         model=MODEL,
         messages=prompt,
         max_tokens=500,

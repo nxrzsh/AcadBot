@@ -1,3 +1,6 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -5,8 +8,19 @@ from fastapi.responses import FileResponse
 from app.routes.auth_routes import router as auth_router
 from app.routes.chat_routes import router as chat_router
 from app.routes.student_routes import router as student_router
+from database import ensure_indexes
 
-app = FastAPI(title="AcadBot API", version="1.0.0")
+logger = logging.getLogger("acadbot")
+
+@asynccontextmanager
+async def lifespan(_app):
+    try:
+        await ensure_indexes()
+    except Exception:
+        logger.exception("Could not create MongoDB indexes; is MongoDB reachable at MONGODB_URL?")
+    yield
+
+app = FastAPI(title="AcadBot API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
