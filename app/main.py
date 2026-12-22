@@ -1,8 +1,14 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.crypto import SecretsKeyError, decrypt
+from app.db import SessionLocal
+from app.models import AISettings
 from app.ratelimit import LoginThrottle
-from app.routers import auth, institute, setup, titles, users
+from app.routers import ai_settings, auth, institute, setup, titles, users
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -13,13 +19,33 @@ def make_login_throttle() -> LoginThrottle:
     )
 
 
-app = FastAPI(title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # A stored AI key that cannot be decrypted would fail on the first student question.
+    # Refuse to start instead, with the reason.
+    async with SessionLocal() as session:
+        row = await session.get(AISettings, 1)
+    if row is not None and row.api_key_encrypted:
+        try:
+            decrypt(row.api_key_encrypted)
+        except SecretsKeyError as exc:
+            raise RuntimeError(f"An AI provider key is stored but cannot be read. {exc}") from exc
+    yield
+
+
+app = FastAPI(
+    title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
+)
 app.state.login_throttle = make_login_throttle()
-app.include_router(auth.router)
-app.include_router(titles.router)
-app.include_router(setup.router)
-app.include_router(institute.router)
-app.include_router(users.router)
+
+
+@app.exception_handler(SecretsKeyError)
+async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+for module in (auth, titles, setup, institute, users, ai_settings):
+    app.include_router(module.router)
 
 
 @app.get("/api/health")
