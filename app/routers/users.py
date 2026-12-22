@@ -177,5 +177,6 @@ async def reset_password(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such user")
     user.password_hash = hash_password(body.temporary_password)
     user.must_change_password = True
+    user.token_version += 1  # any token already issued for this account stops working
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

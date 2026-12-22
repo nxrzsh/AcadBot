@@ -27,11 +27,12 @@ async def current_user_allow_pending(
     """The signed-in user, loaded fresh from the database (role and active flag included)."""
     if credentials is None:
         raise _unauthorized()
-    user_id = decode_access_token(credentials.credentials)
-    if user_id is None:
+    claims = decode_access_token(credentials.credentials)
+    if claims is None:
         raise _unauthorized()
+    user_id, token_version = claims
     user = await session.get(User, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.token_version != token_version:
         raise _unauthorized()
     return user
 

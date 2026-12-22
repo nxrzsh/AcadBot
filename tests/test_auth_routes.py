@@ -110,3 +110,36 @@ async def test_me_returns_title(client, session):
 async def test_html_in_title_is_stored_as_plain_text(client, session):
     user = await make_user(session, "T1", Role.staff, title="<b>x</b>")
     assert (await client.get("/api/me", headers=auth(user))).json()["title"] == "<b>x</b>"
+
+
+async def bearer(client, login_id, password):
+    token = (await login(client, login_id, password)).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def test_password_change_invalidates_tokens_issued_before_it(client, session):
+    await make_user(session, "T1", Role.staff)
+    old = await bearer(client, "T1", "password1")
+    assert (await client.get("/api/me", headers=old)).status_code == 200
+    changed = await client.post(
+        "/api/auth/change-password", headers=old,
+        json={"current_password": "password1", "new_password": "new-password-2"},
+    )
+    assert changed.status_code == 204
+    assert (await client.get("/api/me", headers=old)).status_code == 401
+    fresh = await bearer(client, "T1", "new-password-2")
+    assert (await client.get("/api/me", headers=fresh)).status_code == 200
+
+
+async def test_admin_reset_invalidates_the_users_existing_tokens(client, session):
+    admin = await make_user(session, "admin1", Role.admin, title="Principal")
+    staff = await make_user(session, "T1", Role.staff, title="Lecturer")
+    stolen = await bearer(client, "T1", "password1")
+    assert (await client.get("/api/me", headers=stolen)).status_code == 200
+    reset = await client.post(
+        f"/api/admin/users/{staff.id}/reset-password", headers=auth(admin),
+        json={"temporary_password": "temp-pass-99"},
+    )
+    assert reset.status_code == 204
+    assert (await client.get("/api/me", headers=stolen)).status_code == 401
+    assert (await client.get("/api/me", headers=auth(admin))).status_code == 200  # others unaffected

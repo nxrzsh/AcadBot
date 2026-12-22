@@ -36,7 +36,8 @@ def test_validate_password_accepts_8_to_72_bytes(good):
 
 def test_token_roundtrip_and_tamper():
     token = create_access_token(42)
-    assert decode_access_token(token) == 42
+    assert decode_access_token(token) == (42, 0)
+    assert decode_access_token(create_access_token(42, 3)) == (42, 3)
     head, payload, sig = token.split(".")
     flipped = ("A" if sig[0] != "A" else "B") + sig[1:]
     assert decode_access_token(f"{head}.{payload}.{flipped}") is None
