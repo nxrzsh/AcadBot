@@ -4,6 +4,7 @@ import { h, render } from "../../ui.js";
 const SECTIONS = [
   { id: "institute", label: "Institute", load: () => import("./institute.js") },
   { id: "structure", label: "Classes & subjects", load: () => import("./structure.js") },
+  { id: "staff", label: "Staff", load: () => import("./staff.js") },
   { id: "ai", label: "AI assistant", load: () => import("./ai.js") },
 ];
 
