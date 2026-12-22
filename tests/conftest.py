@@ -76,3 +76,23 @@ def _fresh_login_throttle():
     from app.main import app, make_login_throttle
 
     app.state.login_throttle = make_login_throttle()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_chat_guard():
+    from app.main import app, make_chat_guard
+
+    app.state.chat_guard = make_chat_guard()
+
+
+@pytest.fixture
+def provider():
+    """Installs a FakeProvider as the app's AI provider for the test, and removes it afterwards."""
+    from app.main import app
+    from app.routers.ai_settings import get_active_provider
+    from tests.helpers import FakeProvider
+
+    fake = FakeProvider()
+    app.dependency_overrides[get_active_provider] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_active_provider, None)

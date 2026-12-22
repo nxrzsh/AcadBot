@@ -1,0 +1,130 @@
+"""The student chat: one question in, one answer out.
+
+Nothing is stored until the provider has answered, so a failed call leaves no trace and the
+student just asks again. No database connection is held while the provider thinks: the session is
+committed (which releases the connection) right after the facts have been read.
+"""
+import logging
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, StringConstraints
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app import chat_store
+from app.attendance_view import load_attendance_view
+from app.chat_guard import ChatBusy, ChatRateLimited
+from app.chat_prompt import build_system_prompt
+from app.db import get_session
+from app.deps import require_roles
+from app.history import compact
+from app.llm.base import LLMProvider, ProviderError
+from app.models import MAX_MESSAGE_CHARS, Institute, Role, User
+from app.routers.ai_settings import get_active_provider
+from app.section_view import load_section_view
+
+logger = logging.getLogger("acadbot.chat")
+router = APIRouter(prefix="/api/chat", tags=["chat"])
+student_only = require_roles(Role.student)
+
+MAX_QUESTION_CHARS = 2000
+FAILURE_TEXT = "The assistant could not answer right now. Please try again in a little while."
+
+SUMMARY_INSTRUCTIONS = (
+    "Summarise this conversation between a student and a study assistant in under 150 words. "
+    "Keep what the student asked about and any facts they stated. Do not add anything new."
+)
+
+
+class ChatIn(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION_CHARS)]
+
+
+class ChatOut(BaseModel):
+    reply: str
+    question_seq: int
+    reply_seq: int
+
+
+def _failed() -> HTTPException:
+    return HTTPException(status.HTTP_502_BAD_GATEWAY, detail=FAILURE_TEXT)
+
+
+async def _summarise(provider: LLMProvider, previous: str, batch: list[dict]) -> str:
+    transcript = "\n".join(
+        f"{'Student' if m['role'] == 'user' else 'Assistant'}: {m['content']}" for m in batch
+    )
+    text = (f"Summary so far:\n{previous}\n\n" if previous else "") + f"Messages to add:\n{transcript}"
+    summary = (await provider.complete(SUMMARY_INSTRUCTIONS, [{"role": "user", "content": text}], max_tokens=300)).strip()
+    if not summary:
+        raise ProviderError("The AI provider returned an empty summary")
+    return summary
+
+
+@router.post("", response_model=ChatOut)
+async def ask(
+    body: ChatIn,
+    request: Request,
+    user: User = Depends(student_only),
+    session: AsyncSession = Depends(get_session),
+    provider: LLMProvider | None = Depends(get_active_provider),
+) -> ChatOut:
+    if provider is None:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The assistant has not been set up yet. Please ask your administrator.",
+        )
+    guard = request.app.state.chat_guard
+    try:
+        guard.begin(user.id)
+    except ChatBusy:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Your last question is still being answered.") from None
+    except ChatRateLimited as limited:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="You are sending questions too quickly. Please wait a moment.",
+            headers={"Retry-After": str(limited.retry_after)},
+        ) from None
+    try:
+        return await _answer(body.message, user.id, session, provider)
+    finally:
+        guard.end(user.id)
+
+
+async def _answer(question: str, user_id: int, session: AsyncSession, provider: LLMProvider) -> ChatOut:
+    institute = await session.get(Institute, 1)
+    if institute is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="not_configured")
+    section = await load_section_view(session, user_id)
+    attendance = await load_attendance_view(session, user_id)
+    summary, summarized_upto, history = await chat_store.load_context(session, user_id)
+    await session.commit()  # nothing more to read: give the connection back before the slow call
+
+    try:
+        async def summarise(previous: str, batch: list[dict]) -> str:
+            return await _summarise(provider, previous, batch)
+
+        summary_now, kept, changed = await compact(summary, history, summarise)
+        if changed:
+            # False when another request compacted first; this answer can still use its own summary.
+            await chat_store.save_summary(
+                session, user_id, summary_now, new_upto=kept[0]["seq"], expected_upto=summarized_upto
+            )
+            await session.commit()
+        system = build_system_prompt(institute, section, attendance, date.today(), summary=summary_now)
+        messages = [{"role": m["role"], "content": m["content"]} for m in kept]
+        messages.append({"role": "user", "content": question})
+        reply = (await provider.complete(system, messages)).strip()
+    except ProviderError as exc:
+        logger.warning("AI provider failed: %s", exc)  # messages never carry the key or the response body
+        raise _failed() from None
+    if not reply:
+        logger.warning("AI provider returned an empty answer")
+        raise _failed()
+
+    reply = reply[:MAX_MESSAGE_CHARS]
+    question_seq = await chat_store.append_message(session, user_id, "user", question)
+    reply_seq = await chat_store.append_message(session, user_id, "assistant", reply)
+    await session.commit()
+    return ChatOut(reply=reply, question_seq=question_seq, reply_seq=reply_seq)

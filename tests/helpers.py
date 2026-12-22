@@ -38,3 +38,27 @@ async def make_institute(session, **kw):
     session.add(institute)
     await session.commit()
     return institute
+
+
+class FakeProvider:
+    """Stands in for an AI provider: no network, remembers what it was sent.
+
+    replies: answers handed out in order (the last one repeats). error: raised instead of answering.
+    delay: seconds to wait before answering, to hold a request in flight.
+    """
+
+    def __init__(self, replies=("Fake answer.",), error=None, delay=0.0):
+        self.replies = list(replies)
+        self.error = error
+        self.delay = delay
+        self.calls: list[tuple[str, list[dict]]] = []
+
+    async def complete(self, system: str, messages: list[dict], max_tokens: int = 600) -> str:
+        import asyncio
+
+        self.calls.append((system, [dict(m) for m in messages]))
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        if self.error is not None:
+            raise self.error
+        return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
