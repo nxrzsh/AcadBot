@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from datetime import datetime
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import chat_store
@@ -42,6 +42,12 @@ SUMMARY_INSTRUCTIONS = (
 class ChatIn(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION_CHARS)]
 
+    @field_validator("message", mode="before")
+    @classmethod
+    def _no_nul(cls, value):
+        # Postgres cannot store a NUL character; it would fail only after the provider was paid.
+        return value.replace("\x00", "") if isinstance(value, str) else value
+
 
 class ChatOut(BaseModel):
     reply: str
@@ -70,7 +76,8 @@ async def _summarise(provider: LLMProvider, previous: str, batch: list[dict]) ->
         f"{'Student' if m['role'] == 'user' else 'Assistant'}: {m['content']}" for m in batch
     )
     text = (f"Summary so far:\n{previous}\n\n" if previous else "") + f"Messages to add:\n{transcript}"
-    summary = (await provider.complete(SUMMARY_INSTRUCTIONS, [{"role": "user", "content": text}], max_tokens=300)).strip()
+    answer = await provider.complete(SUMMARY_INSTRUCTIONS, [{"role": "user", "content": text}], max_tokens=300)
+    summary = answer.replace("\x00", "").strip()
     if not summary:
         raise ProviderError("The AI provider returned an empty summary")
     return summary
@@ -129,7 +136,7 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
         system = build_system_prompt(institute, section, attendance, date.today(), summary=summary_now)
         messages = [{"role": m["role"], "content": m["content"]} for m in kept]
         messages.append({"role": "user", "content": question})
-        reply = (await provider.complete(system, messages)).strip()
+        reply = (await provider.complete(system, messages)).replace("\x00", "").strip()
     except ProviderError as exc:
         logger.warning("AI provider failed: %s", exc)  # messages never carry the key or the response body
         raise _failed() from None
