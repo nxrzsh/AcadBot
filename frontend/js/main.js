@@ -14,6 +14,7 @@ const ROUTES = [
   { pattern: "/setup", access: "setup", load: () => import("./screens/setup.js") },
   { pattern: "/login", access: "anon", load: () => import("./screens/login.js") },
   { pattern: "/password", access: "pending", load: () => import("./screens/password.js") },
+  { pattern: "/chat", access: "student", load: () => import("./screens/chat.js") },
 ];
 
 const api = createApi({
@@ -72,6 +73,7 @@ function context() {
     toast: (text, kind) => toast(state.shell.toasts, text, kind),
     reload: start,
     go: navigate,
+    routes: ROUTES,
   };
 }
 

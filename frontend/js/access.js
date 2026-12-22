@@ -12,3 +12,7 @@ export function decide({ institute, user, access }) {
   if (access === "any" || access === user.role) return { show: true };
   return { redirect: "/" };
 }
+
+export function homeFor(role) {
+  return { student: "/chat", staff: "/staff", admin: "/admin/institute", pending: "/password" }[role] || "/";
+}
