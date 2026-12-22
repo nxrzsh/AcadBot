@@ -29,6 +29,16 @@ import pytest_asyncio
 from sqlalchemy import text
 
 
+@pytest.fixture(autouse=True)
+def _model_free_embeddings():
+    """Document search uses the hashing stand-in in every test, so no model is ever loaded."""
+    from app.rag.embedder import HashingEmbedder, set_embedder
+
+    set_embedder(HashingEmbedder())
+    yield
+    set_embedder(None)
+
+
 @pytest.fixture(scope="session")
 def migrated_db():
     """Rebuild the test schema from the migrations, once per run."""

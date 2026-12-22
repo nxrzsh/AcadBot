@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # Every chat message costs money at the AI provider. 0 turns the limit off.
     CHAT_MAX_PER_MINUTE: int = 10       # per student
 
+    # Where the document-search model is kept. The Docker image already contains it (/models);
+    # without Docker the first start downloads it (about 64 MB) into this folder.
+    EMBED_CACHE_DIR: str = ""
+
     @field_validator("JWT_SECRET")
     @classmethod
     def _jwt_secret_must_be_strong(cls, value: str) -> str:
