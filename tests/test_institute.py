@@ -36,6 +36,8 @@ async def test_public_profile_has_no_admin_fields(client, world):
         "institute_type": "university",
         "term_label": "semester",
         "has_logo": False,
+        "staff_font": "plain",
+        "student_font": "pixel",
     }
 
 
@@ -160,3 +162,31 @@ async def test_info_text_is_not_part_of_the_public_profile_and_staff_cannot_chan
     for user in (staff, student):
         response = await client.patch("/api/admin/institute", json={"info_text": "x"}, headers=auth(user))
         assert response.status_code == 403
+
+
+async def test_each_side_can_be_given_either_font(client, world, session):
+    _, admin, _, _ = world
+    response = await client.patch(
+        "/api/admin/institute", headers=auth(admin), json={"staff_font": "pixel", "student_font": "plain"}
+    )
+    assert response.status_code == 200
+    assert (response.json()["staff_font"], response.json()["student_font"]) == ("pixel", "plain")
+    public = (await client.get("/api/institute")).json()
+    assert (public["staff_font"], public["student_font"]) == ("pixel", "plain")
+    institute = await session.get(Institute, 1)
+    await session.refresh(institute)
+    assert (institute.staff_font, institute.student_font) == ("pixel", "plain")
+
+
+@pytest.mark.parametrize("change", [{"staff_font": "comic"}, {"student_font": ""}, {"staff_font": None}, {"student_font": 1}])
+async def test_unknown_fonts_are_refused(client, world, change):
+    _, admin, _, _ = world
+    response = await client.patch("/api/admin/institute", headers=auth(admin), json=change)
+    assert response.status_code == 422
+
+
+async def test_changing_one_font_leaves_the_other(client, world):
+    _, admin, _, _ = world
+    await client.patch("/api/admin/institute", headers=auth(admin), json={"student_font": "plain"})
+    body = (await client.get("/api/admin/institute", headers=auth(admin))).json()
+    assert (body["staff_font"], body["student_font"]) == ("plain", "plain")

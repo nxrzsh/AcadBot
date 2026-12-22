@@ -39,6 +39,9 @@ class Base(DeclarativeBase):
     pass
 
 
+FONTS = ("plain", "pixel")
+
+
 class Institute(Base):
     """Exactly one row (id = 1): the institution this deployment serves."""
 
@@ -53,6 +56,8 @@ class Institute(Base):
         CheckConstraint(
             "logo_type IS NULL OR " + _in("logo_type", LOGO_TYPES), name="institute_logo_type_valid"
         ),
+        CheckConstraint(_in("staff_font", FONTS), name="institute_staff_font_valid"),
+        CheckConstraint(_in("student_font", FONTS), name="institute_student_font_valid"),
     )
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
@@ -65,6 +70,9 @@ class Institute(Base):
     )
     # What the admin wants the bot to be able to tell students: rules, timings, contacts.
     info_text: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # The look of the web frontend for each side: "plain" is an easy-to-read font, "pixel" the retro one.
+    staff_font: Mapped[str] = mapped_column(Text, default="plain", server_default="plain")
+    student_font: Mapped[str] = mapped_column(Text, default="pixel", server_default="pixel")
     logo_bytes: Mapped[bytes | None] = mapped_column(LargeBinary)
     logo_type: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
