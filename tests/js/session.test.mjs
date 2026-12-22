@@ -38,3 +38,21 @@ test("a notice left for the next screen is shown once", () => {
   assert.equal(session.takeNotice(), "Your session has ended.");
   assert.equal(session.takeNotice(), null);
 });
+
+test("the login ID is remembered with the token and forgotten on sign out", () => {
+  const storage = memoryStorage();
+  const session = createSession(storage);
+  assert.equal(session.loginId(), null);
+  session.signIn("abc", "S102");
+  assert.equal(createSession(storage).loginId(), "S102");
+  session.signOut();
+  assert.equal(session.loginId(), null);
+  assert.equal(storage.data.size, 0);
+});
+
+test("signing in without a login ID leaves none behind from an earlier sign in", () => {
+  const session = createSession(memoryStorage());
+  session.signIn("a", "S1");
+  session.signIn("b");
+  assert.equal(session.loginId(), null);
+});

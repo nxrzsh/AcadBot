@@ -118,3 +118,12 @@ test("a success response that is not JSON is an error, not a crash", async () =>
   const { api } = make(() => new Response("<html>proxy page</html>", { status: 200, headers: { "content-type": "text/html" } }));
   await assert.rejects(api.get("/api/me"), (e) => e instanceof ApiError && /unexpected/i.test(e.message));
 });
+
+test("extra headers can be sent, and cannot replace the token or content type", async () => {
+  const { api, fetchFn } = make(() => json({ ok: 1 }, 201));
+  await api.post("/api/setup", { a: 1 }, { headers: { "X-Setup-Token": "abc", Authorization: "Bearer evil", "Content-Type": "text/plain" } });
+  const { headers } = fetchFn.calls[0].init;
+  assert.equal(headers["X-Setup-Token"], "abc");
+  assert.equal(headers.Authorization, "Bearer tok123");
+  assert.equal(headers["Content-Type"], "application/json");
+});
