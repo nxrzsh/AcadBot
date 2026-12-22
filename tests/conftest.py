@@ -44,3 +44,11 @@ async def client(session):
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _fast_bcrypt():
+    """bcrypt at production cost makes the suite slow; tests do not need the cost."""
+    from app.security import pwd_context
+
+    pwd_context.update(bcrypt__rounds=4)
