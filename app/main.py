@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from app.db import SessionLocal
 from app.middleware import BodySizeLimit, SecurityHeaders
 from app.models import AISettings
 from app.chat_guard import ChatGuard
+from app.rag.ingest import ingest_unfinished
 from app.ratelimit import LoginThrottle
 from app.routers import ai_settings, assignments, attendance, auth, chat, imports, institute, levels, me, sections, setup, students, subjects, titles, uploads, users
 
@@ -39,7 +41,10 @@ async def lifespan(app: FastAPI):
             decrypt(row.api_key_encrypted)
         except SecretsKeyError as exc:
             raise RuntimeError(f"An AI provider key is stored but cannot be read. {exc}") from exc
+    # Documents a restart interrupted are read again in the background.
+    app.state.ingest_task = asyncio.create_task(ingest_unfinished())
     yield
+    app.state.ingest_task.cancel()
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
