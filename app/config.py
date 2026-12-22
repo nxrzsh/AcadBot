@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = ""
     LLM_MODEL: str = ""
 
+    # Largest request body the API accepts (bytes). Uploads are checked again per endpoint.
+    MAX_REQUEST_BYTES: int = 5 * 1024 * 1024
+
     FRONTEND_ENABLED: bool = True
     CORS_ORIGINS: str = "http://localhost:8000"
 
