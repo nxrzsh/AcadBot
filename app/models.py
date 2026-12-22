@@ -17,6 +17,9 @@ from sqlalchemy import (
     func,
     text,
 )
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import Computed
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -29,6 +32,11 @@ class Role(StrEnum):
 INSTITUTE_TYPES = ("school", "university", "institute")
 LOGO_TYPES = ("image/png", "image/jpeg", "image/webp")
 PROVIDER_NAMES = ("openai", "gemini", "anthropic", "deepseek", "groq")
+DOCUMENT_FORMATS = ("pdf", "docx", "md", "txt")
+DOCUMENT_SCOPES = ("institute", "section")
+DOCUMENT_STATUSES = ("processing", "ready", "failed")
+MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+EMBEDDING_DIM = 384  # fixed by the embedding model; changing the model means a migration and re-ingest
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -294,3 +302,83 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Document(Base):
+    """An uploaded document that students' answers may draw on.
+
+    scope "institute" is for everyone; scope "section" is for one section only. The uploader and
+    subject names are copied in as text, like the attendance audit trail, so the overview keeps
+    saying what was true at the time. A removed document keeps its row (who and when) but loses
+    its file and its searchable text.
+    """
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(_in("scope", DOCUMENT_SCOPES), name="documents_scope_valid"),
+        CheckConstraint(
+            "(scope = 'institute' AND section_id IS NULL AND subject_id IS NULL) "
+            "OR (scope = 'section' AND section_id IS NOT NULL)",
+            name="documents_scope_section_agree",
+        ),
+        CheckConstraint(_in("file_format", DOCUMENT_FORMATS), name="documents_format_valid"),
+        CheckConstraint(_in("status", DOCUMENT_STATUSES), name="documents_status_valid"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 200", name="documents_title_length"),
+        CheckConstraint("char_length(file_name) BETWEEN 1 AND 255", name="documents_file_name_length"),
+        CheckConstraint(f"file_size BETWEEN 0 AND {MAX_DOCUMENT_BYTES}", name="documents_size_valid"),
+        CheckConstraint("chunk_count >= 0", name="documents_chunk_count_valid"),
+        CheckConstraint(
+            "(removed_at IS NULL) = (removed_reason IS NULL) "
+            "AND (removed_reason IS NULL OR removed_reason IN ('removed', 'replaced'))",
+            name="documents_removal_agrees",
+        ),
+        Index("documents_live_scope_idx", "scope", "section_id", postgresql_where=text("removed_at IS NULL")),
+        Index("documents_created_at_idx", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    scope: Mapped[str] = mapped_column(Text)
+    section_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("sections.id", ondelete="CASCADE"))
+    section_label: Mapped[str | None] = mapped_column(Text)
+    subject_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("subjects.id", ondelete="SET NULL"))
+    subject_label: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    file_name: Mapped[str] = mapped_column(Text)
+    file_format: Mapped[str] = mapped_column(Text)
+    file_size: Mapped[int] = mapped_column(Integer)
+    content: Mapped[bytes | None] = mapped_column(LargeBinary)
+    status: Mapped[str] = mapped_column(Text, default="processing", server_default="processing")
+    error: Mapped[str | None] = mapped_column(Text)
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    uploaded_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"))
+    uploader_name: Mapped[str] = mapped_column(Text)
+    uploader_title: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"))
+    removed_by_name: Mapped[str | None] = mapped_column(Text)
+    removed_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class Chunk(Base):
+    """One searchable passage of a document, with its vector and a text-search column."""
+
+    __tablename__ = "chunks"
+    __table_args__ = (
+        UniqueConstraint("document_id", "ordinal", name="chunks_position_key"),
+        CheckConstraint("ordinal >= 0", name="chunks_ordinal_valid"),
+        CheckConstraint("page IS NULL OR page >= 1", name="chunks_page_valid"),
+        CheckConstraint("char_length(text) BETWEEN 1 AND 4000", name="chunks_text_length"),
+        CheckConstraint("char_length(embedding_model) >= 1", name="chunks_model_valid"),
+        Index("chunks_tsv_idx", "tsv", postgresql_using="gin"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("documents.id", ondelete="CASCADE"))
+    ordinal: Mapped[int] = mapped_column(Integer)
+    page: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
+    embedding_model: Mapped[str] = mapped_column(Text)
+    tsv = mapped_column(TSVECTOR, Computed("to_tsvector('english', text)", persisted=True))
