@@ -48,3 +48,24 @@ test("the AI form needs a provider and model, and a key the first time", () => {
   assert.equal(aiFormProblem({ provider: "groq", model: " ", apiKey: "k", hasKey: false }), "Model is required.");
   assert.equal(aiFormProblem({ provider: "", model: "m", apiKey: "k", hasKey: false }), "Choose an AI provider.");
 });
+
+import { makeTempPassword, tempPasswordProblem } from "../../frontend/js/validate.js";
+
+test("a temporary password needs 8 to 72 bytes", () => {
+  assert.equal(tempPasswordProblem("abcd1234"), null);
+  assert.equal(tempPasswordProblem("abcd123"), "The temporary password must be at least 8 characters.");
+  assert.equal(tempPasswordProblem(""), "The temporary password must be at least 8 characters.");
+  assert.equal(tempPasswordProblem("a".repeat(72)), null);
+  assert.equal(tempPasswordProblem("a".repeat(73)), "The temporary password must be at most 72 bytes.");
+  assert.equal(tempPasswordProblem("é".repeat(37)), "The temporary password must be at most 72 bytes."); // 74 bytes
+});
+
+test("a generated temporary password is 12 characters from an unambiguous alphabet and passes the rule", () => {
+  const bytes = Uint8Array.from({ length: 12 }, (_, i) => i * 21);
+  const a = makeTempPassword(bytes);
+  assert.equal(a.length, 12);
+  assert.match(a, /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]+$/);
+  assert.equal(tempPasswordProblem(a), null);
+  assert.equal(makeTempPassword(bytes), a); // same bytes, same result
+  assert.notEqual(makeTempPassword(Uint8Array.from({ length: 12 }, (_, i) => i * 7 + 1)), a);
+});
