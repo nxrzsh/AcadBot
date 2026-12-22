@@ -2,3 +2,38 @@ Real-model run of the evaluation (2026-12-22)
 Command: python -m evaluation.run --real     (model BAAI/bge-small-en-v1.5, 10 invented documents, 60 invented questions)
 Small and invented: use it to compare settings, not as a promise about your documents.
 
+Embedder: BAAI/bge-small-en-v1.5   documents: 10   questions: {'answerable': 40, 'unanswerable': 8, 'offtopic': 6, 'cross': 6}
+
+Retrieval on answerable questions (any right document among the first k passages)
+  search      hit@1   hit@3   hit@5    MRR
+  hybrid      97.5%  100.0%  100.0%  0.988
+    keyword      100.0%  100.0%  100.0%  1.000
+    paraphrase    97.1%  100.0%  100.0%  0.986
+  meaning    100.0%  100.0%  100.0%  1.000
+    keyword      100.0%  100.0%  100.0%  1.000
+    paraphrase   100.0%  100.0%  100.0%  1.000
+  keyword     92.5%  100.0%  100.0%  0.958
+    keyword       80.0%  100.0%  100.0%  0.900
+    paraphrase    94.3%  100.0%  100.0%  0.967
+
+Cutoff sweep (hybrid)
+  cutoff  answered  abstained  balanced  leaks
+    0.00    100.0%       0.0%     50.0%      0
+    0.05    100.0%       0.0%     50.0%      0
+    0.10    100.0%       0.0%     50.0%      0
+    0.15    100.0%       0.0%     50.0%      0
+    0.20    100.0%       0.0%     50.0%      0
+    0.25    100.0%       0.0%     50.0%      0
+    0.30    100.0%       0.0%     50.0%      0
+    0.35    100.0%       0.0%     50.0%      0
+    0.40    100.0%       0.0%     50.0%      0
+    0.45    100.0%      10.0%     55.0%      0
+    0.50    100.0%      10.0%     55.0%      0
+    0.55    100.0%      35.0%     67.5%      0
+    0.60     95.0%      60.0%     77.5%      0
+    0.65     90.0%      90.0%     90.0%      0  <- best
+    0.70     72.5%      95.0%     83.7%      0
+    0.75     32.5%     100.0%     66.2%      0
+    0.80     10.0%     100.0%     55.0%      0
+
+Best passage similarity, median: right answers 0.717, questions that should get no answer 0.581
