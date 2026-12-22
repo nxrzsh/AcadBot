@@ -58,6 +58,7 @@ class DocumentOut(BaseModel):
 class DocumentPage(BaseModel):
     total: int
     items: list[DocumentOut]
+    max_file_bytes: int  # so the page can refuse a too-large file before sending it
 
 
 def _out(document: Document) -> DocumentOut:
@@ -168,7 +169,7 @@ async def my_documents(
     rows = (
         await session.execute(select(Document).where(*mine).order_by(Document.id.desc()).limit(limit).offset(offset))
     ).scalars()
-    return DocumentPage(total=total, items=[_out(d) for d in rows])
+    return DocumentPage(total=total, items=[_out(d) for d in rows], max_file_bytes=document_size_limit())
 
 
 @router.get("/{document_id}", response_model=DocumentOut)

@@ -2,6 +2,7 @@ import pytest
 from fpdf import FPDF
 from sqlalchemy import func, select
 
+from app.config import settings
 from app.models import Assignment, Chunk, Document, Level, Section, Student, Subject
 from tests.helpers import auth, make_institute, make_user
 
@@ -166,6 +167,13 @@ async def test_the_list_shows_only_your_own_live_documents_newest_first(client, 
     page = (await client.get(URL, headers=auth(school["rao"]))).json()
     assert page["total"] == 3 and [d["id"] for d in page["items"]] == mine[::-1]
     assert [d["id"] for d in (await client.get(URL, params={"limit": 2, "offset": 2}, headers=auth(school["rao"]))).json()["items"]] == [mine[0]]
+
+
+async def test_the_list_tells_the_browser_the_size_limit_in_force(client, school, monkeypatch):
+    page = (await client.get(URL, headers=auth(school["rao"]))).json()
+    assert page["max_file_bytes"] == 4 * 1024 * 1024
+    monkeypatch.setattr(settings, "MAX_REQUEST_BYTES", 3 * 1024 * 1024)
+    assert (await client.get(URL, headers=auth(school["rao"]))).json()["max_file_bytes"] == 2 * 1024 * 1024
 
 
 async def test_only_the_uploader_or_an_admin_can_see_or_remove_a_document(client, school, session):
