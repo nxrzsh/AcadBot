@@ -48,6 +48,20 @@ The file needs one row per student with three things: the student ID, the classe
 
 Uploading again for the same section and subject replaces those students' numbers. It is a replacement, not an addition, so upload the running totals, not just the latest week.
 
+## Staff: uploading documents
+
+Open **Teaching**, find **Upload a document**, choose who it is for, pick the file and press **Upload the document**. The file is read in the background; under **Your uploads** its line says "Being read", then "Ready" (or why it could not be read). Only a ready document is used to answer students.
+
+1. **Who it is for.** Your own sections (optionally one subject, which is only a label) or, if the administrator allows it, the whole institute. A section document is seen only by students of that section.
+2. **What can be read.** PDF, Word (.docx), Markdown and text, up to the size shown on the form (4 MB unless the administrator raised the request limit). Scanned pages and photos have no text and are refused with a message. Old .doc files must be saved as .docx.
+3. **Replacing.** Uploading a file with the same name for the same place replaces the old one.
+4. **Removing.** **Remove** on a line stops the bot using it at once. The line stays in the list so there is a record.
+5. **Write for a reader.** The bot answers from short passages, so clear headings and complete sentences work better than tables of numbers or scanned forms.
+
+## Staff: unanswered questions
+
+On **Teaching**, **Unanswered questions** lists what students asked that the bot could not answer from your documents, for the sections you teach, with how many times it was asked. Nobody's name is recorded. Questions from a section with fewer than 5 students are not shown to teachers at all (only to the administrator), so nobody can tell who asked. The words of a question can still point to a person, so keep the list to staff. Add the missing document, or tell students the answer, then press **Dismiss**.
+
 ## Student: the chat
 
 A student signs in, changes the temporary password, and lands on the chat. Beside it they see their class, their subjects with teachers, and their attendance per subject and overall: classes attended, the percentage, and either how many more classes they can miss or how many in a row they must attend to get back to the minimum. Those numbers come from the server, not from the AI.
@@ -56,9 +70,13 @@ A student signs in, changes the temporary password, and lands on the chat. Besid
 2. A student can have one question in flight at a time and ask up to 10 a minute (the administrator can change this, see [deployment](deployment.md)).
 3. **Clear chat** deletes their conversation permanently.
 4. Long conversations are summarised automatically so the bot keeps the thread without sending the whole history every time.
+5. When an answer comes from the institute's documents, **Sources** under it names the documents, with the page for PDFs. If the bot cannot answer, it says so and suggests asking the teacher or the office.
 
 ## Administrator: everyday jobs
 
 1. **Reset a password.** On the Staff page for staff, on the Students page for students. The person is signed out everywhere and must choose a new password at their next sign-in.
 2. **Turn a staff account off.** They can no longer sign in; their past uploads stay. You can turn the account back on. The last active administrator cannot be turned off or demoted.
-3. **See what was uploaded.** **Uploads** lists every attendance upload with who, when, which section and subject, and how many rows. Filter by person, section, subject and date.
+3. **See what was uploaded.** **Uploads** lists every attendance upload and document with who, when, which section and subject, and (for documents) whether it is ready. Filter by person, section, subject, type and date. You can **Remove** any document there.
+4. **Upload a document yourself.** **Documents** uploads for the whole institute or any section.
+5. **Allow or stop institute-wide uploads by staff.** The checkbox under **Institute**. Switching it off stops new uploads; documents already uploaded stay until removed.
+6. **Read the unanswered questions.** **Unanswered** shows everything, including questions from small sections, without a section.
