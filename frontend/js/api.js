@@ -41,10 +41,11 @@ function withQuery(path, query) {
 }
 
 export function createApi({ fetchFn = (...args) => fetch(...args), getToken = () => null, onUnauthorized = () => {}, timeoutMs = 90000 } = {}) {
-  async function request(method, path, { query, json, form, auth = true } = {}) {
-    const headers = {};
+  async function request(method, path, { query, json, form, auth = true, headers: extra } = {}) {
+    const headers = { ...extra }; // the lines below win over anything the caller passed
     const token = auth ? getToken() : null;
     if (token) headers.Authorization = `Bearer ${token}`;
+    else delete headers.Authorization;
     let body;
     if (form !== undefined) {
       body = form; // the browser adds the multipart boundary itself

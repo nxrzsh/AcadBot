@@ -22,7 +22,19 @@ export function buildShell({ institute, user, onSignOut }) {
   const root = h(
     "div",
     { class: "app" },
-    h("a", { class: "skip-link", href: "#main" }, "Skip to content"),
+    h(
+      "a",
+      {
+        class: "skip-link",
+        href: "#main",
+        // The address bar's # part is the router's, so move focus by hand instead of following the link.
+        onclick: (event) => {
+          event.preventDefault();
+          main.focus();
+        },
+      },
+      "Skip to content",
+    ),
     h("header", { class: "app-header" }, brand, who),
     main,
     h("footer", { class: "app-footer" }, "Powered by AcadBot"),

@@ -36,3 +36,71 @@ export function notice(kind, text) {
   const role = kind === "error" || kind === "warn" ? "alert" : "status";
   return h("div", { class: `notice notice-${kind}`, role }, text);
 }
+
+export function toast(container, text, kind = "ok") {
+  const el = notice(kind, text);
+  container.append(el);
+  setTimeout(() => el.remove(), kind === "error" ? 9000 : 5000);
+}
+
+// A labelled form control. `options` makes it a drop-down; `list` attaches suggestions to a text box.
+export function field({ label, id, type = "text", value = "", hint, required = false, autocomplete, options, list, multiline = false, maxlength, rows, accept, min, max, name }) {
+  let input;
+  if (options) {
+    input = h("select", { class: "select", id, name: name || id }, options.map((o) => {
+      const opt = typeof o === "string" ? { value: o, label: o } : o;
+      return h("option", { value: opt.value, selected: String(opt.value) === String(value) }, opt.label);
+    }));
+  } else if (multiline) {
+    input = h("textarea", { class: "textarea", id, name: name || id, maxlength, rows: rows || 5 });
+    input.value = value;
+  } else {
+    input = h("input", { class: "input", id, name: name || id, type, value, autocomplete, list, maxlength, accept, min, max });
+  }
+  if (required) input.setAttribute("aria-required", "true");
+  const hintId = hint ? `${id}-hint` : null;
+  if (hintId) input.setAttribute("aria-describedby", hintId);
+  const el = h("div", { class: "field" }, h("label", { for: id }, label, required ? " *" : ""), input, hint ? h("small", { class: "hint", id: hintId }, hint) : null);
+  return { el, input };
+}
+
+export function checkbox({ label, id, checked = false, hint }) {
+  const input = h("input", { type: "checkbox", id, checked });
+  const el = h("div", { class: "field" }, h("label", { class: "checkbox", for: id }, input, h("span", {}, label)), hint ? h("small", { class: "hint" }, hint) : null);
+  return { el, input };
+}
+
+// A form that cannot be submitted twice at once and shows whatever went wrong right beside the button.
+export function form({ submitLabel, onSubmit, children = [], extraActions = [] }) {
+  const problem = h("div", { "aria-live": "assertive" });
+  const submit = button(submitLabel, { type: "submit" });
+  const el = h(
+    "form",
+    {
+      novalidate: true,
+      async onsubmit(event) {
+        event.preventDefault();
+        if (submit.disabled) return;
+        problem.replaceChildren();
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+        try {
+          await onSubmit();
+        } catch (error) {
+          problem.replaceChildren(notice("error", error.message || "Something went wrong."));
+        } finally {
+          submit.disabled = false;
+          submit.removeAttribute("aria-busy");
+        }
+      },
+    },
+    children,
+    problem,
+    h("div", { class: "actions" }, submit, extraActions),
+  );
+  return el;
+}
+
+export function card(...children) {
+  return h("section", { class: "card" }, children);
+}

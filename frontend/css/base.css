@@ -28,6 +28,7 @@ a { color: var(--info); }
 small, .muted { color: var(--muted); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main:focus { outline: none; } /* focus moves here on a new screen so keyboard users start at the top; it is not a control */
 
 .skip-link {
   position: absolute;
