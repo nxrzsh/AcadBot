@@ -81,3 +81,14 @@ test("a student list must be a non-empty file of at most 2 MB", () => {
   assert.equal(csvFileProblem({ size: 500, name: "students.xlsx" }), "Save the list as a CSV file (File, Save As, CSV) and choose that.");
   assert.equal(csvFileProblem({ size: 500, name: "STUDENTS.CSV" }), null);
 });
+
+import { dateRangeProblem } from "../../frontend/js/validate.js";
+
+test("a date range may leave either end open but may not run backwards", () => {
+  assert.equal(dateRangeProblem("", ""), null);
+  assert.equal(dateRangeProblem("2026-01-01", ""), null);
+  assert.equal(dateRangeProblem("", "2026-01-01"), null);
+  assert.equal(dateRangeProblem("2026-01-01", "2026-01-01"), null);
+  assert.equal(dateRangeProblem("2026-01-01", "2026-02-01"), null);
+  assert.equal(dateRangeProblem("2026-02-01", "2026-01-01"), "The “from” date must not be after the “to” date.");
+});

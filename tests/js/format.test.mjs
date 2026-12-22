@@ -80,3 +80,12 @@ test("no data or no classes yet", () => {
   assert.deepEqual(attendanceStatus({ has_data: false }, 75), { tone: "none", text: "No attendance has been uploaded yet." });
   assert.deepEqual(attendanceStatus(standing({ classes_held: 0, percentage: null, meets_threshold: null }), 75), { tone: "none", text: "No classes have been held yet." });
 });
+
+import { describeRows } from "../../frontend/js/format.js";
+
+test("an upload's rows are described with skipped rows only when there are some", () => {
+  assert.equal(describeRows({ rows_accepted: 40, rows_skipped: 0 }), "40 rows");
+  assert.equal(describeRows({ rows_accepted: 1, rows_skipped: 0 }), "1 row");
+  assert.equal(describeRows({ rows_accepted: 38, rows_skipped: 2 }), "38 rows, 2 skipped");
+  assert.equal(describeRows({ rows_accepted: 0, rows_skipped: 1 }), "0 rows, 1 skipped");
+});
