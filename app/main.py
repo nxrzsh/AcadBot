@@ -12,7 +12,7 @@ from app.db import SessionLocal
 from app.middleware import BodySizeLimit
 from app.models import AISettings
 from app.ratelimit import LoginThrottle
-from app.routers import ai_settings, auth, institute, levels, setup, titles, users
+from app.routers import ai_settings, auth, institute, levels, sections, setup, titles, users
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -65,7 +65,7 @@ def create_app(
     async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
-    for module in (auth, titles, setup, institute, users, ai_settings, levels):
+    for module in (auth, titles, setup, institute, users, ai_settings, levels, sections):
         app.include_router(module.router)
 
     @app.get("/api/health")
