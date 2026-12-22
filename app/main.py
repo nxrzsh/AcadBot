@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.crypto import SecretsKeyError, decrypt
 from app.db import SessionLocal
+from app.middleware import BodySizeLimit
 from app.models import AISettings
 from app.ratelimit import LoginThrottle
 from app.routers import ai_settings, auth, institute, setup, titles, users
@@ -40,7 +41,9 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
 def create_app(
-    frontend_enabled: bool = settings.FRONTEND_ENABLED, cors_origins: str = settings.CORS_ORIGINS
+    frontend_enabled: bool = settings.FRONTEND_ENABLED,
+    cors_origins: str = settings.CORS_ORIGINS,
+    max_request_bytes: int = settings.MAX_REQUEST_BYTES,
 ) -> FastAPI:
     app = FastAPI(
         title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
@@ -56,6 +59,7 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(BodySizeLimit, max_bytes=max_request_bytes)  # added last = outermost
 
     @app.exception_handler(SecretsKeyError)
     async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
