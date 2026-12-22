@@ -39,7 +39,7 @@ Needs Python 3.11, Node 22 and a PostgreSQL for the tests.
 
 ```
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
-docker run -d --name acadbot-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=acadbot_test -p 5433:5432 postgres:16
+docker run -d --name acadbot-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=acadbot_test -p 5433:5432 pgvector/pgvector:pg16
 .venv/bin/pytest -q
 node --test tests/js/*.test.mjs
 ```
