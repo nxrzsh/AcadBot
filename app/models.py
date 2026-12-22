@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -178,3 +179,66 @@ class Assignment(Base):
     staff_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
     section_id: Mapped[int] = mapped_column(Integer, ForeignKey("sections.id", ondelete="RESTRICT"))
     subject_id: Mapped[int] = mapped_column(Integer, ForeignKey("subjects.id", ondelete="RESTRICT"))
+
+
+UPLOAD_FORMATS = ("csv", "xlsx", "pdf")
+MAX_CLASSES = 5000
+
+
+class AttendanceUpload(Base):
+    """Audit trail: one row per confirmed attendance upload.
+
+    The names are copied in as text because the live rows can be renamed or deleted later, and an
+    audit entry must keep saying what was true at the time.
+    """
+
+    __tablename__ = "attendance_uploads"
+    __table_args__ = (
+        CheckConstraint(_in("file_format", UPLOAD_FORMATS), name="attendance_uploads_format_valid"),
+        CheckConstraint("file_size >= 0", name="attendance_uploads_size_valid"),
+        CheckConstraint("rows_accepted >= 0", name="attendance_uploads_accepted_valid"),
+        CheckConstraint("rows_skipped >= 0", name="attendance_uploads_skipped_valid"),
+        Index("attendance_uploads_created_at_idx", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    uploaded_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    uploader_name: Mapped[str] = mapped_column(Text)
+    uploader_title: Mapped[str | None] = mapped_column(Text)
+    section_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("sections.id", ondelete="SET NULL"))
+    section_label: Mapped[str] = mapped_column(Text)
+    subject_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("subjects.id", ondelete="SET NULL"))
+    subject_label: Mapped[str] = mapped_column(Text)
+    file_name: Mapped[str] = mapped_column(Text)
+    file_format: Mapped[str] = mapped_column(Text)
+    file_size: Mapped[int] = mapped_column(Integer)
+    rows_accepted: Mapped[int] = mapped_column(Integer)
+    rows_skipped: Mapped[int] = mapped_column(Integer)
+    as_of_date: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Attendance(Base):
+    """A student's attendance in one subject, as of a date. A new upload replaces the row."""
+
+    __tablename__ = "attendance"
+    __table_args__ = (
+        UniqueConstraint("student_id", "subject_id", name="attendance_student_subject_key"),
+        CheckConstraint(
+            f"classes_held BETWEEN 0 AND {MAX_CLASSES}", name="attendance_held_range"
+        ),
+        CheckConstraint("classes_attended BETWEEN 0 AND classes_held", name="attendance_attended_range"),
+        Index("attendance_subject_id_idx", "subject_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    subject_id: Mapped[int] = mapped_column(Integer, ForeignKey("subjects.id", ondelete="RESTRICT"))
+    classes_held: Mapped[int] = mapped_column(Integer)
+    classes_attended: Mapped[int] = mapped_column(Integer)
+    as_of_date: Mapped[date] = mapped_column(Date)
+    upload_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("attendance_uploads.id", ondelete="SET NULL")
+    )
