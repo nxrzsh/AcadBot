@@ -15,8 +15,11 @@
 .logo-preview { max-height: 96px; max-width: 200px; display: block; margin-bottom: var(--gap); border: var(--border) solid var(--line); background: var(--bg-deep); image-rendering: auto; }
 
 .table-wrap { overflow-x: auto; margin-bottom: var(--gap); }
-table.data { border-collapse: collapse; width: 100%; min-width: 520px; }
-table.data th, table.data td { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
-table.data th { font-family: var(--font-head); font-size: 0.55rem; color: var(--accent); line-height: 1.6; }
+table.data { border-collapse: collapse; width: 100%; min-width: 760px; }
+table.data th, table.data td { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--line); vertical-align: top; overflow-wrap: break-word; }
+table.data th { white-space: nowrap; font-family: var(--font-head); font-size: 0.55rem; color: var(--accent); line-height: 1.6; }
 .badge { display: inline-block; padding: 0 8px; border: 2px solid var(--line); background: var(--panel-raised); font-size: 0.8rem; }
 .badge-off { color: var(--muted); }
+table.data .actions { margin-top: 0; gap: 8px; }
+table.data .btn, .badge { white-space: nowrap; }
+.badge + .badge, td > .badge:not(:first-child) { margin-left: 8px; }
