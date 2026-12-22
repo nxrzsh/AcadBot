@@ -52,3 +52,45 @@ class BodySizeLimit:
             {"detail": self._detail()}, status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
         )
         await response(scope, receive, send)
+
+
+PAGE_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+
+
+class SecurityHeaders:
+    """Adds browser-protection headers to every response, including refusals and 404s.
+
+    The page policy (no scripts or styles from anywhere but this server, no framing) goes on
+    everything except /api, because the interactive API docs page loads its own assets. Existing
+    headers are never overwritten, so a route that sets its own keeps it.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        is_page = not scope["path"].startswith("/api")
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                existing = {name.lower() for name, _ in message.get("headers", [])}
+                extra = {b"x-content-type-options": b"nosniff", b"referrer-policy": b"no-referrer"}
+                if is_page:
+                    extra.update(
+                        {
+                            b"content-security-policy": PAGE_POLICY.encode(),
+                            b"x-frame-options": b"DENY",
+                            b"cache-control": b"no-cache",
+                        }
+                    )
+                message["headers"] = [*message.get("headers", []), *((k, v) for k, v in extra.items() if k not in existing)]
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)

@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.crypto import SecretsKeyError, decrypt
 from app.db import SessionLocal
-from app.middleware import BodySizeLimit
+from app.middleware import BodySizeLimit, SecurityHeaders
 from app.models import AISettings
 from app.chat_guard import ChatGuard
 from app.ratelimit import LoginThrottle
@@ -65,7 +65,8 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    app.add_middleware(BodySizeLimit, max_bytes=max_request_bytes)  # added last = outermost
+    app.add_middleware(BodySizeLimit, max_bytes=max_request_bytes)
+    app.add_middleware(SecurityHeaders)  # added last = outermost, so refusals and 404s carry the headers too
 
     @app.exception_handler(SecretsKeyError)
     async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
