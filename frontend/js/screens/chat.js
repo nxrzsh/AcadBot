@@ -1,6 +1,7 @@
 // The student's home: a chat with the assistant, and beside it their class and attendance.
 import { canSend, chatErrorText, firstName, MAX_QUESTION, mergeOlder } from "../chatlogic.js";
 import { attendanceStatus, barBlocks, dateTime, percent, plural, shortDate } from "../format.js";
+import { sourceLines } from "../documents.js";
 import { pixelBot } from "../pixelbot.js";
 import { button, card, confirmDialog, h, notice, render } from "../ui.js";
 
@@ -17,12 +18,14 @@ async function orNull(promise) {
   }
 }
 
-function bubble(role, text, createdAt) {
+function bubble(role, text, createdAt, sources) {
   const iso = createdAt || new Date().toISOString();
+  const lines = sourceLines(sources);
   const body = h(
     "div",
     { class: "msg-bubble" },
     h("div", { class: "msg-text" }, text),
+    lines.length ? h("div", { class: "msg-sources" }, h("strong", {}, "Sources"), h("ul", {}, lines.map((line) => h("li", {}, line)))) : null,
     h("time", { class: "msg-time", datetime: iso }, dateTime(iso)),
   );
   return role === "user"
@@ -110,7 +113,7 @@ export async function show({ api, institute, user, main, toast }) {
 
   const log = h("div", { class: "chat-log", role: "log", "aria-live": "polite", "aria-label": "Conversation", tabindex: "0" });
   const suggestions = h("div", { class: "suggestions" });
-  const input = h("textarea", { class: "textarea", id: "chat-input", maxlength: MAX_QUESTION + 500, rows: 2, placeholder: "Ask about your classes, teachers or attendance" });
+  const input = h("textarea", { class: "textarea", id: "chat-input", maxlength: MAX_QUESTION + 500, rows: 2, placeholder: "Ask about your classes, teachers, attendance or school rules" });
   const counter = h("span", { class: "counter" }, `0/${MAX_QUESTION}`);
   const send = button("Send", { type: "submit" });
   const clearButton = button("Clear chat", { variant: "quiet", small: true });
@@ -123,9 +126,9 @@ export async function show({ api, institute, user, main, toast }) {
     const nodes = [];
     if (hasMore) nodes.push(button("Show earlier messages", { variant: "quiet", small: true, class: "earlier", onclick: loadEarlier }));
     if (shown.length === 0) {
-      nodes.push(bubble("assistant", `Hi ${firstName(user.name)}! I can tell you about your subjects, your teachers and your attendance. What would you like to know?`));
+      nodes.push(bubble("assistant", `Hi ${firstName(user.name)}! I can tell you about your subjects, your teachers, your attendance and what is in your school's documents. What would you like to know?`));
     }
-    for (const m of shown) nodes.push(bubble(m.role, m.content, m.created_at));
+    for (const m of shown) nodes.push(bubble(m.role, m.content, m.created_at, m.sources));
     log.replaceChildren(...nodes);
     render(
       suggestions,
@@ -177,8 +180,8 @@ export async function show({ api, institute, user, main, toast }) {
     try {
       const answer = await api.post("/api/chat", { message: question });
       const now = new Date().toISOString();
-      shown = [...shown, { seq: answer.question_seq, role: "user", content: question, created_at: now }, { seq: answer.reply_seq, role: "assistant", content: answer.reply, created_at: now }];
-      typing.replaceWith(bubble("assistant", answer.reply, now));
+      shown = [...shown, { seq: answer.question_seq, role: "user", content: question, created_at: now }, { seq: answer.reply_seq, role: "assistant", content: answer.reply, sources: answer.sources, created_at: now }];
+      typing.replaceWith(bubble("assistant", answer.reply, now, answer.sources));
     } catch (error) {
       typing.remove();
       mine.remove();

@@ -22,7 +22,7 @@ export async function show({ api, content, toast, reload }) {
   const threshold = field({ label: "Minimum attendance (%)", id: "inst-threshold", type: "number", value: String(data.attendance_threshold), min: 0, max: 100, required: true, hint: "Students are told whether they are above or below this." });
   const staffFont = field({ label: "Look for teachers and administrators", id: "inst-staff-font", options: FONTS, value: data.staff_font, hint: "Plain is easier on the eyes for long sessions and for older users." });
   const studentFont = field({ label: "Look for students", id: "inst-student-font", options: FONTS, value: data.student_font });
-  const staffDocs = checkbox({ label: "Teaching staff may upload institute-wide documents", id: "inst-staff-docs", checked: data.staff_can_upload_institute_docs, hint: "Takes effect once document uploads are available. You can switch it off at any time." });
+  const staffDocs = checkbox({ label: "Teaching staff may upload institute-wide documents", id: "inst-staff-docs", checked: data.staff_can_upload_institute_docs, hint: "You can switch it off at any time. Documents teachers already uploaded stay until you remove them under Uploads." });
   const info = field({ label: "Information the assistant can share with students", id: "inst-info", value: data.info_text, multiline: true, rows: 8, maxlength: INFO_MAX, hint: `Timings, fees, rules, contacts. Students can see anything the assistant says, so do not put private details here. Up to ${INFO_MAX} characters.` });
 
   const profile = form({
