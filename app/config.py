@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     # without Docker the first start downloads it (about 64 MB) into this folder.
     EMBED_CACHE_DIR: str = ""
 
+    # Document search. A passage is used only if its similarity to the question is at least
+    # RAG_MIN_SIMILARITY (0 to 1, higher is stricter); at most RAG_TOP_PASSAGES go to the AI.
+    RAG_MIN_SIMILARITY: float = 0.5
+    RAG_TOP_PASSAGES: int = 5
+
     @field_validator("JWT_SECRET")
     @classmethod
     def _jwt_secret_must_be_strong(cls, value: str) -> str:
