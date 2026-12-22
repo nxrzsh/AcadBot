@@ -7,7 +7,9 @@ const SECTIONS = [
   { id: "students", label: "Students", load: () => import("./students.js") },
   { id: "staff", label: "Staff", load: () => import("./staff.js") },
   { id: "attendance", label: "Attendance", load: () => import("./attendance.js") },
+  { id: "documents", label: "Documents", load: () => import("./documents.js") },
   { id: "uploads", label: "Uploads", load: () => import("./uploads.js") },
+  { id: "unanswered", label: "Unanswered", load: () => import("./unanswered.js") },
   { id: "ai", label: "AI assistant", load: () => import("./ai.js") },
 ];
 

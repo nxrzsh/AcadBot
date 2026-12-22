@@ -27,3 +27,10 @@ table.data .btn, .badge { white-space: nowrap; }
 .pager { align-items: center; }
 .result-box { margin-top: var(--gap); }
 .cell-file { max-width: 220px; overflow-wrap: anywhere; }
+
+.doc-status { margin-bottom: 4px; }
+.doc-status.good { color: var(--good); }
+.doc-status.bad { color: var(--bad); }
+.doc-status.wait { color: var(--warn); }
+.doc-status.none { color: var(--muted); }
+.cell-question { min-width: 220px; overflow-wrap: anywhere; }

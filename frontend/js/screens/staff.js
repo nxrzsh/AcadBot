@@ -1,43 +1,30 @@
-// The teacher's console: upload attendance for the sections they teach, and see their own uploads.
-import { button, card, h, render } from "../ui.js";
+// The teacher's console: upload attendance and documents for the sections they teach, see their own
+// uploads, and see the questions the assistant could not answer for those sections.
 import { attendancePanel } from "../attendance_panel.js";
-import { pageInfo } from "../paging.js";
-import { uploadsTable } from "../uploads_view.js";
+import { targetsFor } from "../documents.js";
+import { documentsPanel } from "../documents_panel.js";
+import { unansweredPanel } from "../unanswered_view.js";
+import { uploadsList } from "../uploads_list.js";
+import { card, h, render } from "../ui.js";
 
-const PAGE_SIZE = 50;
+export async function show({ api, institute, main, toast }) {
+  const [assignments, documents] = await Promise.all([api.get("/api/me/assignments"), api.get("/api/documents", { query: { limit: 1 } })]);
+  const uploads = uploadsList({ api, toast, path: "/api/me/uploads", showUploader: false, emptyText: () => "You have not uploaded anything yet." });
+  const unanswered = unansweredPanel({ api, toast });
 
-export async function show({ api, main, toast }) {
-  const assignments = await api.get("/api/me/assignments");
-  const listBox = h("div", { class: "result-box", "aria-live": "polite" });
-  const state = { offset: 0 };
-
-  async function loadUploads() {
-    const data = await api.get(`/api/me/uploads?limit=${PAGE_SIZE}&offset=${state.offset}`);
-    const page = pageInfo({ total: data.total, offset: state.offset, limit: PAGE_SIZE });
-    if (page.offset !== state.offset && data.items.length === 0 && data.total > 0) {
-      state.offset = page.offset;
-      return loadUploads();
-    }
-    render(
-      listBox,
-      data.total === 0 ? h("p", { class: "muted" }, "You have not uploaded anything yet.") : uploadsTable(data.items, { showUploader: false }),
-      data.total > PAGE_SIZE
-        ? h(
-            "div",
-            { class: "actions pager" },
-            button("Previous", { variant: "quiet", small: true, disabled: !page.hasPrev, onclick: () => { state.offset = page.prevOffset; return loadUploads(); } }),
-            h("span", { class: "muted" }, page.label),
-            button("Next", { variant: "quiet", small: true, disabled: !page.hasNext, onclick: () => { state.offset = page.nextOffset; return loadUploads(); } }),
-          )
-        : null,
-    );
-  }
-
-  const targets = assignments.map((a) => ({ section_id: a.section_id, subject_id: a.subject_id, label: `${a.level_name}, section ${a.section_name} · ${a.subject_name}` }));
-  const upload = targets.length
-    ? attendancePanel({ api, toast, targets, onSaved: () => { state.offset = 0; return loadUploads(); } })
+  const attendanceTargets = assignments.map((a) => ({ section_id: a.section_id, subject_id: a.subject_id, label: `${a.level_name}, section ${a.section_name} · ${a.subject_name}` }));
+  const attendance = attendanceTargets.length
+    ? attendancePanel({ api, toast, targets: attendanceTargets, onSaved: uploads.firstPage })
     : card(h("h2", {}, "Upload attendance"), h("p", { class: "muted" }, "You are not assigned to any section and subject yet. Ask your administrator to assign you, then you can upload attendance here."));
 
-  render(main, h("div", { class: "page-staff" }, h("h1", {}, "Attendance"), upload, card(h("h2", {}, "Your uploads"), listBox)));
-  await loadUploads();
+  const documentTargets = targetsFor({ assignments, allowInstitute: institute.staff_can_upload_institute_docs });
+  const documentCard = documentTargets.length
+    ? documentsPanel({ api, toast, targets: documentTargets, maxBytes: documents.max_file_bytes, onSaved: uploads.firstPage })
+    : card(h("h2", {}, "Upload a document"), h("p", { class: "muted" }, "You are not assigned to any section yet, and institute-wide uploads are switched off for teaching staff. Ask your administrator to assign you."));
+
+  render(
+    main,
+    h("div", { class: "page-staff" }, h("h1", {}, "Teaching"), attendance, documentCard, card(h("h2", {}, "Your uploads"), uploads.el), unanswered.el),
+  );
+  await Promise.all([uploads.firstPage(), unanswered.load()]);
 }
