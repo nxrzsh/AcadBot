@@ -46,7 +46,7 @@ def _header_key(raw: str) -> str:
     return re.sub(r"[\s\-]+", "_", raw.strip().lower())
 
 
-def _delimiter(header_line: str) -> str:
+def detect_delimiter(header_line: str) -> str:
     return max((",", ";", "\t"), key=header_line.count)
 
 
@@ -65,7 +65,7 @@ def parse_students_csv(data: bytes) -> ParsedCsv:
         raise CsvFileError("The file is empty.")
 
     first_line = next(line for line in text.splitlines() if line.strip())
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=_delimiter(first_line))
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=detect_delimiter(first_line))
 
     header: list[str] | None = None
     for cells in reader:
