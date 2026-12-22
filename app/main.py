@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.ratelimit import LoginThrottle
-from app.routers import auth, titles
+from app.routers import auth, setup, titles
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -17,6 +17,7 @@ app = FastAPI(title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.j
 app.state.login_throttle = make_login_throttle()
 app.include_router(auth.router)
 app.include_router(titles.router)
+app.include_router(setup.router)
 
 
 @app.get("/api/health")
