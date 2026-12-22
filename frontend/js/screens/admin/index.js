@@ -3,6 +3,7 @@ import { h, render } from "../../ui.js";
 
 const SECTIONS = [
   { id: "institute", label: "Institute", load: () => import("./institute.js") },
+  { id: "ai", label: "AI assistant", load: () => import("./ai.js") },
 ];
 
 export async function show(ctx) {

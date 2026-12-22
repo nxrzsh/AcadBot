@@ -27,3 +27,9 @@ export function logoProblem(file) {
   return null;
 }
 
+export function aiFormProblem({ provider, model, apiKey, hasKey }) {
+  if (!provider) return "Choose an AI provider.";
+  if (!model || !model.trim()) return "Model is required.";
+  if (!hasKey && (!apiKey || !apiKey.trim())) return "Enter the API key from your AI provider.";
+  return null;
+}
