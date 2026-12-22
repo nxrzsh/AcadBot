@@ -127,3 +127,47 @@ export function confirmDialog({ title, body, confirmLabel = "Yes", cancelLabel =
     dialog.showModal();
   });
 }
+
+// A small pop-up form. It stays open and shows the problem if `onSubmit` throws, and closes when it succeeds.
+export function formDialog({ title, fields, confirmLabel = "Save", onSubmit }) {
+  const dialog = h("dialog", { class: "dialog", "aria-labelledby": "dialog-title" });
+  const close = () => {
+    dialog.close();
+    dialog.remove();
+  };
+  const built = fields.map((f) => field(f));
+  const problem = h("div", { "aria-live": "assertive" });
+  const submit = button(confirmLabel, { type: "submit" });
+  const formEl = h(
+    "form",
+    {
+      novalidate: true,
+      async onsubmit(event) {
+        event.preventDefault();
+        if (submit.disabled) return;
+        problem.replaceChildren();
+        submit.disabled = true;
+        try {
+          await onSubmit(Object.fromEntries(fields.map((f, i) => [f.id, built[i].input.value])));
+          close();
+        } catch (error) {
+          problem.replaceChildren(notice("error", error.message || "Something went wrong."));
+        } finally {
+          submit.disabled = false;
+        }
+      },
+    },
+    h("h2", { id: "dialog-title" }, title),
+    built.map((b) => b.el),
+    problem,
+    h("div", { class: "actions" }, submit, button("Cancel", { variant: "quiet", onclick: close })),
+  );
+  dialog.append(formEl);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  built[0].input.focus();
+}
