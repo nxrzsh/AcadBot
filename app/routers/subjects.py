@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import require_roles
-from app.models import Assignment, Role, Subject, User
+from app.models import Assignment, Attendance, Role, Subject, User
 from app.naming import Name100, natural_key
 
 router = APIRouter(prefix="/api/subjects", tags=["structure"])
@@ -106,10 +106,18 @@ async def delete_subject(
     ).first()
     if assigned:
         raise in_use
+    has_attendance = (
+        await session.execute(select(Attendance.id).where(Attendance.subject_id == subject_id).limit(1))
+    ).first()
+    if has_attendance:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="This subject has attendance records, so it cannot be deleted.",
+        )
     await session.delete(subject)
     try:
         await session.commit()
-    except IntegrityError:
+    except IntegrityError:  # an assignment or attendance row appeared after the checks
         await session.rollback()
         raise in_use
     return Response(status_code=status.HTTP_204_NO_CONTENT)

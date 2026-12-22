@@ -104,3 +104,25 @@ async def test_assigned_subject_cannot_be_deleted(client, admin, session):
 async def test_unknown_subject_is_404(client, admin):
     assert (await client.patch("/api/subjects/999", json={"name": "x"}, headers=auth(admin))).status_code == 404
     assert (await client.delete("/api/subjects/999", headers=auth(admin))).status_code == 404
+
+
+async def test_subject_with_attendance_records_cannot_be_deleted_and_says_why(client, admin, session):
+    from datetime import date
+
+    from app.models import Attendance
+
+    subject = (await create(client, admin, "Chemistry")).json()
+    pupil = await make_user(session, "s1", "student")
+    session.add(
+        Attendance(
+            student_id=pupil.id,
+            subject_id=subject["id"],
+            classes_held=10,
+            classes_attended=9,
+            as_of_date=date(2026, 12, 22),
+        )
+    )
+    await session.commit()
+    response = await client.delete(f"/api/subjects/{subject['id']}", headers=auth(admin))
+    assert response.status_code == 409
+    assert "attendance" in response.json()["detail"].lower()
