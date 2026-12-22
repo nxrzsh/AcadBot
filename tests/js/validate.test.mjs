@@ -27,7 +27,7 @@ test("required values are trimmed before they are checked", () => {
   assert.equal(required(undefined, "Name"), "Name is required.");
 });
 
-import { logoProblem } from "../../frontend/js/validate.js";
+import { aiFormProblem, logoProblem } from "../../frontend/js/validate.js";
 
 test("a logo must be a PNG, JPEG or WebP of at most 1 MB", () => {
   assert.equal(logoProblem({ size: 1000, type: "image/png" }), null);
@@ -39,4 +39,12 @@ test("a logo must be a PNG, JPEG or WebP of at most 1 MB", () => {
   assert.equal(logoProblem({ size: 1000, type: "" }), "The logo must be a PNG, JPEG or WebP image.");
   assert.equal(logoProblem({ size: 0, type: "image/png" }), "That file is empty.");
   assert.equal(logoProblem(null), "Choose an image file first.");
+});
+
+test("the AI form needs a provider and model, and a key the first time", () => {
+  assert.equal(aiFormProblem({ provider: "groq", model: "m", apiKey: "k", hasKey: false }), null);
+  assert.equal(aiFormProblem({ provider: "groq", model: "m", apiKey: "", hasKey: true }), null); // keep the saved key
+  assert.equal(aiFormProblem({ provider: "groq", model: "m", apiKey: "  ", hasKey: false }), "Enter the API key from your AI provider.");
+  assert.equal(aiFormProblem({ provider: "groq", model: " ", apiKey: "k", hasKey: false }), "Model is required.");
+  assert.equal(aiFormProblem({ provider: "", model: "m", apiKey: "k", hasKey: false }), "Choose an AI provider.");
 });
