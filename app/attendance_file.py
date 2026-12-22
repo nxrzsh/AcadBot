@@ -11,6 +11,7 @@ import zipfile
 from dataclasses import dataclass, field
 
 import openpyxl
+import pdfplumber
 
 from app.models import MAX_CLASSES
 from app.student_csv import RowError, detect_delimiter
@@ -22,6 +23,7 @@ MAX_UNPACKED_BYTES = 50 * 1024 * 1024  # an .xlsx is a zip; refuse one that expa
 MAX_ZIP_ENTRIES = 500
 MAX_SCANNED_SHEET_ROWS = 100_000
 MAX_BLANK_RUN = 1000  # stop at this many empty rows in a row (Excel keeps formatted empty rows)
+MAX_PDF_PAGES = 50
 _OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # old .xls, also password-protected .xlsx
 
 # Normalised header text (lower case, punctuation turned into single spaces) for each column.
@@ -74,6 +76,8 @@ def parse_attendance(data: bytes) -> ParsedAttendance:
         )
     if data[:4] == b"PK\x03\x04":
         return _from_workbook(data)
+    if data[:5] == b"%PDF-":
+        return _from_pdf(data)
     return _from_table(_csv_table(data), format="csv")
 
 
@@ -93,6 +97,117 @@ def _csv_table(data: bytes) -> list[tuple[int, list[str]]]:
     first_line = next(line for line in text.splitlines() if line.strip())
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=detect_delimiter(first_line))
     return [(reader.line_num, cells) for cells in reader]
+
+
+def _trimmed(cells: list[str]) -> list[str]:
+    while cells and not cells[-1]:
+        cells = cells[:-1]
+    return cells
+
+
+def _from_pdf(data: bytes) -> ParsedAttendance:
+    candidates: list[list[tuple[int, list[str]]]] = []
+    try:
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            if len(pdf.pages) > MAX_PDF_PAGES:
+                raise AttendanceFileError(
+                    f"The PDF has more than {MAX_PDF_PAGES} pages. Upload it as CSV or Excel instead."
+                )
+            lines = [_pdf_lines(page) for page in pdf.pages]
+            if not any(line for page_lines in lines for line in page_lines):
+                raise AttendanceFileError(
+                    "No text was found in the PDF. A scanned or photographed page cannot be read. "
+                    "Upload the original spreadsheet as CSV or Excel instead."
+                )
+            ruled = [row for page in pdf.pages for row in _pdf_ruled_rows(page)]
+            candidates.append([(i + 1, row) for i, row in enumerate(ruled)])
+            candidates.append(_pdf_positional_table([line for page in lines for line in page]))
+    except AttendanceFileError:
+        raise
+    except Exception:  # pdfminer raises many types for damaged or protected files
+        raise AttendanceFileError(
+            "The PDF could not be read. It may be damaged or password-protected. "
+            "Upload the original spreadsheet as CSV or Excel instead."
+        ) from None
+    first_problem: AttendanceFileError | None = None
+    for table in candidates:  # tables drawn with lines first, then text laid out in columns
+        try:
+            return _from_table(table, format="pdf")  # PDF "row numbers" count table rows
+        except AttendanceFileError as problem:
+            first_problem = first_problem or problem
+    raise first_problem or AttendanceFileError("No table was found in the PDF.")
+
+
+@dataclass
+class _PdfCell:
+    text: str
+    x0: float
+    x1: float
+
+
+PDF_LINE_TOLERANCE = 3  # points: words whose tops differ by less than this share a line
+PDF_CELL_GAP = 7  # points: a bigger horizontal gap between two words starts a new cell
+
+
+def _pdf_lines(page) -> list[list[_PdfCell]]:
+    """The page's text as lines of cells, split wherever a wide horizontal gap separates words."""
+    words = sorted(page.extract_words(), key=lambda w: (w["top"], w["x0"]))
+    grouped: list[list[dict]] = []
+    for word in words:
+        if grouped and abs(word["top"] - grouped[-1][0]["top"]) <= PDF_LINE_TOLERANCE:
+            grouped[-1].append(word)
+        else:
+            grouped.append([word])
+    lines: list[list[_PdfCell]] = []
+    for line_words in grouped:
+        cells: list[_PdfCell] = []
+        for word in sorted(line_words, key=lambda w: w["x0"]):
+            if cells and word["x0"] - cells[-1].x1 <= PDF_CELL_GAP:
+                cells[-1].text += " " + word["text"]
+                cells[-1].x1 = word["x1"]
+            else:
+                cells.append(_PdfCell(word["text"], word["x0"], word["x1"]))
+        lines.append(cells)
+    return lines
+
+
+def _pdf_ruled_rows(page) -> list[list[str]]:
+    """Rows of tables drawn with ruling lines (text wrapped inside a cell is joined)."""
+    rows = [
+        ["" if cell is None else " ".join(str(cell).split()) for cell in row]
+        for found in page.extract_tables()
+        for row in found
+    ]
+    return [row for row in rows if any(row)]
+
+
+def _pdf_positional_table(lines: list[list[_PdfCell]]) -> list[tuple[int, list[str]]]:
+    """For tables without lines: find the header line, then put every cell under the header
+    column it overlaps. A missing value leaves a gap instead of shifting the numbers beside it."""
+    try:
+        header_at, _ = _find_header([(i + 1, [c.text for c in line]) for i, line in enumerate(lines)])
+    except AttendanceFileError:
+        return []
+    anchors = [(cell.x0, cell.x1) for cell in lines[header_at]]
+    table: list[tuple[int, list[str]]] = []
+    for number, line in enumerate(lines, start=1):
+        row = [""] * len(anchors)
+        for cell in line:
+            column = _closest_column(cell, anchors)
+            row[column] = f"{row[column]} {cell.text}".strip()
+        table.append((number, row))
+    return table
+
+
+def _closest_column(cell: _PdfCell, anchors: list[tuple[float, float]]) -> int:
+    def overlap(anchor: tuple[float, float]) -> float:
+        return min(cell.x1, anchor[1]) - max(cell.x0, anchor[0])
+
+    best = max(range(len(anchors)), key=lambda i: overlap(anchors[i]))
+    if overlap(anchors[best]) > 0:
+        return best
+    middle = (cell.x0 + cell.x1) / 2  # no overlap with any header: take the nearest one
+    return min(range(len(anchors)), key=lambda i: abs((anchors[i][0] + anchors[i][1]) / 2 - middle))
 
 
 def _from_workbook(data: bytes) -> ParsedAttendance:
@@ -139,11 +254,14 @@ def _sheet_table(sheet) -> list[tuple[int, list[str]]]:
 def _from_table(table: list[tuple[int, list[str]]], *, format: str) -> ParsedAttendance:
     """table: (line number, cells) for every line of the file, blank lines included."""
     header_at, columns = _find_header(table)
+    header_cells = _trimmed([_normalise(c) for c in table[header_at][1]])
     parsed = ParsedAttendance(format=format)
     first_seen: dict[str, int] = {}
     for line, cells in table[header_at + 1 :]:
         if not any(c.strip() for c in cells):
             continue
+        if _trimmed([_normalise(c) for c in cells]) == header_cells:
+            continue  # a header repeated at the top of each PDF page or printed sheet
         parsed.total_rows += 1
         if parsed.total_rows > MAX_ROWS:
             raise AttendanceFileError(
