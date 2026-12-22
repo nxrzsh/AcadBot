@@ -10,3 +10,37 @@ os.environ.setdefault(
 )
 os.environ.setdefault("SETUP_TOKEN", "test-setup-token-1234")
 os.environ.setdefault("JWT_SECRET", "x" * 48)
+
+import subprocess
+import sys
+
+import httpx
+import pytest
+import pytest_asyncio
+from sqlalchemy import text
+
+
+@pytest.fixture(scope="session")
+def migrated_db():
+    """Rebuild the test schema from the migrations, once per run."""
+    for args in (["downgrade", "base"], ["upgrade", "head"]):
+        subprocess.run([sys.executable, "-m", "alembic", *args], check=True)
+
+
+@pytest_asyncio.fixture
+async def session(migrated_db):
+    from app.db import SessionLocal, engine
+
+    async with SessionLocal() as s:
+        yield s
+    async with engine.begin() as conn:
+        await conn.execute(text("TRUNCATE ai_settings, users, institute RESTART IDENTITY CASCADE"))
+
+
+@pytest_asyncio.fixture
+async def client(session):
+    from app.main import app
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c

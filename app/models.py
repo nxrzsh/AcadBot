@@ -1,0 +1,108 @@
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    SmallInteger,
+    Text,
+    func,
+    text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Role(StrEnum):
+    admin = "admin"
+    staff = "staff"
+    student = "student"
+
+
+INSTITUTE_TYPES = ("school", "university", "institute")
+LOGO_TYPES = ("image/png", "image/jpeg", "image/webp")
+PROVIDER_NAMES = ("openai", "gemini", "anthropic", "deepseek", "groq")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Institute(Base):
+    """Exactly one row (id = 1): the institution this deployment serves."""
+
+    __tablename__ = "institute"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="institute_single_row"),
+        CheckConstraint(_in("institute_type", INSTITUTE_TYPES), name="institute_type_valid"),
+        CheckConstraint("char_length(name) BETWEEN 1 AND 200", name="institute_name_length"),
+        CheckConstraint("char_length(term_label) BETWEEN 1 AND 40", name="institute_term_label_length"),
+        CheckConstraint("attendance_threshold BETWEEN 0 AND 100", name="institute_threshold_range"),
+        CheckConstraint(
+            "logo_type IS NULL OR " + _in("logo_type", LOGO_TYPES), name="institute_logo_type_valid"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
+    name: Mapped[str] = mapped_column(Text)
+    institute_type: Mapped[str] = mapped_column(Text)
+    term_label: Mapped[str] = mapped_column(Text)
+    attendance_threshold: Mapped[int] = mapped_column(SmallInteger, default=75, server_default="75")
+    staff_can_upload_institute_docs: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true")
+    )
+    logo_bytes: Mapped[bytes | None] = mapped_column(LargeBinary)
+    logo_type: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(_in("role", tuple(r.value for r in Role)), name="users_role_valid"),
+        CheckConstraint(
+            "title IS NULL OR char_length(title) BETWEEN 1 AND 60", name="users_title_length"
+        ),
+        Index("users_login_id_lower_key", text("lower(login_id)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    login_id: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text)
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AISettings(Base):
+    """Exactly one row (id = 1): the provider the admin chose."""
+
+    __tablename__ = "ai_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ai_settings_single_row"),
+        CheckConstraint(_in("provider", PROVIDER_NAMES), name="ai_settings_provider_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    api_key_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    updated_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
