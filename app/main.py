@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.ratelimit import LoginThrottle
-from app.routers import auth, setup, titles
+from app.routers import auth, institute, setup, titles
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -18,6 +18,7 @@ app.state.login_throttle = make_login_throttle()
 app.include_router(auth.router)
 app.include_router(titles.router)
 app.include_router(setup.router)
+app.include_router(institute.router)
 
 
 @app.get("/api/health")

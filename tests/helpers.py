@@ -28,3 +28,13 @@ async def make_user(
 
 def auth(user: User) -> dict[str, str]:
     return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+async def make_institute(session, **kw):
+    from app.models import Institute
+
+    base = dict(id=1, name="Test Institute", institute_type="school", term_label="class")
+    institute = Institute(**{**base, **kw})
+    session.add(institute)
+    await session.commit()
+    return institute
