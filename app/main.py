@@ -15,7 +15,7 @@ from app.models import AISettings
 from app.chat_guard import ChatGuard
 from app.rag.ingest import ingest_unfinished
 from app.ratelimit import LoginThrottle
-from app.routers import ai_settings, assignments, attendance, auth, chat, documents, imports, institute, levels, me, sections, setup, students, subjects, titles, uploads, users
+from app.routers import ai_settings, assignments, attendance, auth, chat, documents, imports, institute, levels, me, sections, setup, students, subjects, titles, unanswered, uploads, users
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -89,6 +89,7 @@ def create_app(
     app.include_router(uploads.me_router)
     app.include_router(chat.router)
     app.include_router(documents.router)
+    app.include_router(unanswered.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
