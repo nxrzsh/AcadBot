@@ -110,3 +110,24 @@ async def test_odd_questions_never_break_the_search(session, world, question):
     await add(session, world, LIBRARY, "library.txt")
     assert isinstance(await search(session, question), list)
     assert (await session.execute(select(Document))).scalars().first() is not None  # the table is still there
+
+
+async def test_each_kind_of_search_can_be_used_on_its_own(session, world):
+    class Blind(HashingEmbedder):
+        def _embed(self, text):
+            return [1.0] + [0.0] * (self.dim - 1)
+
+    set_embedder(Blind())
+    for i in range(6):
+        await add(session, world, f"Library timetable number {i} for the study hall.", f"lib{i}.txt", title=f"Library {i}")
+    await add(session, world, "Syllabus code ZX9QV covers sorting algorithms and graph traversal.", "syllabus.txt", title="Syllabus")
+    by_keyword = await search(session, "ZX9QV", pool=3, top_k=10, mode="keyword")
+    assert [p.title for p in by_keyword] == ["Syllabus"]
+    by_meaning = await search(session, "ZX9QV", pool=3, top_k=10, mode="meaning")
+    assert "Syllabus" not in {p.title for p in by_meaning} and len(by_meaning) == 3
+    assert "Syllabus" in {p.title for p in await search(session, "ZX9QV", pool=3, top_k=10, mode="hybrid")}
+
+
+async def test_an_unknown_search_kind_is_refused(session, world):
+    with pytest.raises(ValueError):
+        await search(session, "library", mode="guess")
