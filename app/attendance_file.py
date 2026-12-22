@@ -7,7 +7,10 @@ synonym list, and checks each row. Pure: no database, no side effects.
 import csv
 import io
 import re
+import zipfile
 from dataclasses import dataclass, field
+
+import openpyxl
 
 from app.models import MAX_CLASSES
 from app.student_csv import RowError, detect_delimiter
@@ -15,6 +18,11 @@ from app.student_csv import RowError, detect_delimiter
 MAX_ROWS = 5000
 MAX_BYTES = 2 * 1024 * 1024
 HEADER_SEARCH_ROWS = 15  # how far down to look for the header row (title rows sit above it)
+MAX_UNPACKED_BYTES = 50 * 1024 * 1024  # an .xlsx is a zip; refuse one that expands beyond this
+MAX_ZIP_ENTRIES = 500
+MAX_SCANNED_SHEET_ROWS = 100_000
+MAX_BLANK_RUN = 1000  # stop at this many empty rows in a row (Excel keeps formatted empty rows)
+_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # old .xls, also password-protected .xlsx
 
 # Normalised header text (lower case, punctuation turned into single spaces) for each column.
 SYNONYMS = {
@@ -58,6 +66,14 @@ class ParsedAttendance:
 
 
 def parse_attendance(data: bytes) -> ParsedAttendance:
+    """Format comes from the file's first bytes, never from its name."""
+    if data[:8] == _OLE_MAGIC:
+        raise AttendanceFileError(
+            "Old .xls files, and password-protected workbooks, are not supported. "
+            "Save the sheet as .xlsx or CSV without a password."
+        )
+    if data[:4] == b"PK\x03\x04":
+        return _from_workbook(data)
     return _from_table(_csv_table(data), format="csv")
 
 
@@ -77,6 +93,47 @@ def _csv_table(data: bytes) -> list[tuple[int, list[str]]]:
     first_line = next(line for line in text.splitlines() if line.strip())
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=detect_delimiter(first_line))
     return [(reader.line_num, cells) for cells in reader]
+
+
+def _from_workbook(data: bytes) -> ParsedAttendance:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entries = archive.infolist()
+            names = {entry.filename for entry in entries}
+            declared = sum(entry.file_size for entry in entries)
+    except zipfile.BadZipFile:
+        raise AttendanceFileError("This is not a valid Excel (.xlsx) file.") from None
+    if len(entries) > MAX_ZIP_ENTRIES or declared > MAX_UNPACKED_BYTES:
+        raise AttendanceFileError("The Excel file is too large when unpacked.")
+    if "xl/workbook.xml" not in names:
+        raise AttendanceFileError("This is not an Excel (.xlsx) workbook.")
+
+    try:
+        book = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except Exception:  # openpyxl raises many types for damaged files; the teacher needs one message
+        raise AttendanceFileError("The Excel file could not be opened. Is it damaged?") from None
+    first_problem: AttendanceFileError | None = None
+    try:
+        for sheet in book.worksheets:
+            try:
+                return _from_table(_sheet_table(sheet), format="xlsx")
+            except AttendanceFileError as problem:  # try the next sheet; report the first sheet's problem
+                first_problem = first_problem or problem
+    finally:
+        book.close()
+    raise first_problem or AttendanceFileError("The workbook has no sheets.")
+
+
+def _sheet_table(sheet) -> list[tuple[int, list[str]]]:
+    table: list[tuple[int, list[str]]] = []
+    blank_run = 0
+    for number, values in enumerate(sheet.iter_rows(values_only=True), start=1):
+        cells = ["" if value is None else str(value) for value in values]
+        blank_run = 0 if any(c.strip() for c in cells) else blank_run + 1
+        if blank_run > MAX_BLANK_RUN or number > MAX_SCANNED_SHEET_ROWS:
+            break
+        table.append((number, cells))  # number is the row number a teacher sees in Excel
+    return table
 
 
 def _from_table(table: list[tuple[int, list[str]]], *, format: str) -> ParsedAttendance:
