@@ -72,3 +72,12 @@ def test_idle_students_are_forgotten(clock):
     clock.now += 61
     guard.begin(1000); guard.end(1000)
     assert guard.tracked() == 1
+
+
+def test_a_student_is_busy_only_between_begin_and_end(clock):
+    guard = ChatGuard(per_minute=5, clock=clock)
+    assert guard.is_busy(1) is False
+    guard.begin(1)
+    assert guard.is_busy(1) is True and guard.is_busy(2) is False
+    guard.end(1)
+    assert guard.is_busy(1) is False

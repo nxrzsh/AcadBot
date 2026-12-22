@@ -8,7 +8,9 @@ import logging
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from datetime import datetime
+
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,6 +47,18 @@ class ChatOut(BaseModel):
     reply: str
     question_seq: int
     reply_seq: int
+
+
+class HistoryMessage(BaseModel):
+    seq: int
+    role: str
+    content: str
+    created_at: datetime
+
+
+class HistoryOut(BaseModel):
+    messages: list[HistoryMessage]
+    has_more: bool
 
 
 def _failed() -> HTTPException:
@@ -128,3 +142,28 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
     reply_seq = await chat_store.append_message(session, user_id, "assistant", reply)
     await session.commit()
     return ChatOut(reply=reply, question_seq=question_seq, reply_seq=reply_seq)
+
+
+@router.get("/history", response_model=HistoryOut)
+async def read_history(
+    before: Annotated[int | None, Query(ge=1)] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    user: User = Depends(student_only),
+    session: AsyncSession = Depends(get_session),
+) -> HistoryOut:
+    """The student's own messages, newest page first (pass the oldest seq you have as `before`)."""
+    messages, has_more = await chat_store.page_history(session, user.id, before_seq=before, limit=limit)
+    return HistoryOut(messages=messages, has_more=has_more)
+
+
+@router.delete("/history", status_code=status.HTTP_204_NO_CONTENT)
+async def clear_history(
+    request: Request,
+    user: User = Depends(student_only),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    if request.app.state.chat_guard.is_busy(user.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Your last question is still being answered.")
+    await chat_store.clear(session, user.id)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
