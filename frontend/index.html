@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AcadBot</title>
+</head>
+<body>
+  <h1 id="name">AcadBot</h1>
+  <p id="status">Loading…</p>
+  <p>Placeholder page. The full interface arrives in a later release; the API is documented at <a href="/api/docs">/api/docs</a>.</p>
+  <script>
+    // textContent only: institute names are admin-typed text, never markup.
+    fetch("/api/institute")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        document.getElementById("status").textContent = d ? "Ready." : "This institute has not been set up yet.";
+        if (d) document.getElementById("name").textContent = d.name;
+      })
+      .catch(() => { document.getElementById("status").textContent = "Cannot reach the server."; });
+  </script>
+</body>
+</html>

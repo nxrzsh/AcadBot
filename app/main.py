@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.crypto import SecretsKeyError, decrypt
@@ -33,21 +36,41 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(
-    title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
-)
-app.state.login_throttle = make_login_throttle()
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
-@app.exception_handler(SecretsKeyError)
-async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
-    return JSONResponse(status_code=503, content={"detail": str(exc)})
+def create_app(
+    frontend_enabled: bool = settings.FRONTEND_ENABLED, cors_origins: str = settings.CORS_ORIGINS
+) -> FastAPI:
+    app = FastAPI(
+        title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
+    )
+    app.state.login_throttle = make_login_throttle()
+
+    origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
+    # Tokens travel in the Authorization header, never in cookies, so credentials stay off.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(SecretsKeyError)
+    async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+    for module in (auth, titles, setup, institute, users, ai_settings):
+        app.include_router(module.router)
+
+    @app.get("/api/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    if frontend_enabled:  # mounted last so it never shadows /api
+        app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    return app
 
 
-for module in (auth, titles, setup, institute, users, ai_settings):
-    app.include_router(module.router)
-
-
-@app.get("/api/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+app = create_app()
