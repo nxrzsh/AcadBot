@@ -8,7 +8,7 @@ What it does today:
 2. **People.** The administrator creates staff accounts with any academic title (Teacher, Professor, Assistant Professor, HOD, Account Maintainer and so on; every title has the same power) and imports students from a CSV list. Classes and sections that do not exist yet are created by the import.
 3. **Attendance.** Teachers upload attendance as CSV, Excel or PDF. The server works out percentages and how many classes a student can still miss. The AI never does the arithmetic.
 4. **Student chat.** A student sees their own class, teachers and attendance, and asks questions in plain language. The bot is only ever given that student's own data, never their name or login ID.
-5. **Pixel-style web frontend.** Plain HTML, CSS and JavaScript, served by the same container. No build step. You can turn it off and connect your own site to the API instead.
+5. **Web frontend with two looks.** A retro pixel style (the default for students) and an easy-to-read plain style (the default for teachers and administrators); the administrator chooses the look for each side. Plain HTML, CSS and JavaScript, served by the same container. No build step. You can turn it off and connect your own site to the API instead.
 6. **Your choice of AI provider.** OpenAI, Google Gemini, Anthropic Claude, DeepSeek or Groq, set from the admin console.
 
 Not built yet: answering from uploaded documents (syllabus, circulars), and the queue of unanswered questions for teachers. See [what it does not do yet](docs/limitations.md).
