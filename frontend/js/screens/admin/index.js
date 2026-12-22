@@ -1,0 +1,23 @@
+// The administrator's console: a list of sections on the left, the chosen one on the right.
+import { h, render } from "../../ui.js";
+
+const SECTIONS = [
+  { id: "institute", label: "Institute", load: () => import("./institute.js") },
+];
+
+export async function show(ctx) {
+  const section = SECTIONS.find((s) => s.id === ctx.params.section);
+  if (!section) {
+    ctx.go("/admin/institute");
+    return;
+  }
+  const content = h("div", { class: "admin-content" });
+  const nav = h(
+    "nav",
+    { class: "admin-nav", "aria-label": "Administration" },
+    h("ul", {}, SECTIONS.map((s) => h("li", {}, h("a", { href: `#/admin/${s.id}`, "aria-current": s.id === section.id ? "page" : null }, s.label)))),
+  );
+  render(ctx.main, h("div", { class: "admin-layout" }, nav, content));
+  const screen = await section.load();
+  await screen.show({ ...ctx, content });
+}

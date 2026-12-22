@@ -154,3 +154,15 @@ main:focus { outline: none; } /* focus moves here on a new screen so keyboard us
   .who-text { text-align: left; }
   .card { box-shadow: 4px 4px 0 var(--shadow); }
 }
+
+input[type="file"]::file-selector-button {
+  font-family: var(--font-head);
+  font-size: 0.6rem;
+  margin-right: 12px;
+  padding: 8px 10px;
+  background: var(--panel-raised);
+  color: var(--ink);
+  border: var(--border) solid var(--line);
+  border-radius: 0;
+  cursor: pointer;
+}
