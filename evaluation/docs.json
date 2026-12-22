@@ -1,0 +1,54 @@
+[
+ {
+  "key": "library",
+  "title": "Library rules",
+  "scope": "institute"
+ },
+ {
+  "key": "hostel",
+  "title": "Hostel rules",
+  "scope": "institute"
+ },
+ {
+  "key": "exams",
+  "title": "Examination rules",
+  "scope": "institute"
+ },
+ {
+  "key": "fees",
+  "title": "Fee schedule and payment",
+  "scope": "institute"
+ },
+ {
+  "key": "attendance",
+  "title": "Attendance policy",
+  "scope": "institute"
+ },
+ {
+  "key": "grievance",
+  "title": "How to raise a complaint",
+  "scope": "institute"
+ },
+ {
+  "key": "placements",
+  "title": "Placement rules",
+  "scope": "institute"
+ },
+ {
+  "key": "transport",
+  "title": "Bus service",
+  "scope": "institute"
+ },
+ {
+  "key": "visit_a",
+  "title": "Section A industrial visit",
+  "scope": "section",
+  "section": "A"
+ },
+ {
+  "key": "lab_b",
+  "title": "Section B chemistry lab safety",
+  "scope": "section",
+  "section": "B"
+ }
+]
