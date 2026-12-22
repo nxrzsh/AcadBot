@@ -12,6 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Student
 
 MIN_GROUP = 5
+# A student could tell the AI to answer with the marker and so put their own words on the staff's
+# list. At most this many different questions are kept for one day and place; further new ones are
+# dropped, while a question already on the list is still counted.
+MAX_DISTINCT_PER_DAY = 100
 
 _UPSERT = text(
     """
@@ -24,6 +28,12 @@ _UPSERT = text(
 )
 
 
+_SAME_PLACE = "asked_on = :day AND COALESCE(section_id, 0) = COALESCE(:section_id, 0)"
+_SAME_QUESTION = "md5(lower(btrim(regexp_replace(question, '\\s+', ' ', 'g')))) = md5(lower(btrim(regexp_replace(:question, '\\s+', ' ', 'g'))))"
+_COUNT = text(f"SELECT count(*) FROM unanswered_questions WHERE {_SAME_PLACE}")
+_COUNT_ONLY = text(f"UPDATE unanswered_questions SET times_asked = times_asked + 1 WHERE {_SAME_PLACE} AND {_SAME_QUESTION}")
+
+
 async def record_unanswered(session: AsyncSession, section_id: int | None, question: str) -> None:
     """Adds the question (or counts it again). The caller commits."""
     if section_id is not None:
@@ -31,4 +41,6 @@ async def record_unanswered(session: AsyncSession, section_id: int | None, quest
         if members < MIN_GROUP:
             section_id = None
     day = datetime.now(timezone.utc).date()
-    await session.execute(_UPSERT, {"day": day, "section_id": section_id, "question": question.strip()})
+    params = {"day": day, "section_id": section_id, "question": question.strip()}
+    kept = (await session.execute(_COUNT, params)).scalar_one()
+    await session.execute(_UPSERT if kept < MAX_DISTINCT_PER_DAY else _COUNT_ONLY, params)
