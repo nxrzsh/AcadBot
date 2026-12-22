@@ -58,3 +58,13 @@ test("an address that does not exist leads home", () => {
   assert.deepEqual(decide({ institute: {}, user: student, path: "/nope", access: null }), { redirect: "/" });
   assert.deepEqual(decide({ institute: {}, user: null, path: "/nope", access: null }), { redirect: "/login" });
 });
+
+import { homeFor } from "../../frontend/js/access.js";
+
+test("each role has a home screen", () => {
+  assert.equal(homeFor("student"), "/chat");
+  assert.equal(homeFor("staff"), "/staff");
+  assert.equal(homeFor("admin"), "/admin/institute");
+  assert.equal(homeFor("pending"), "/password");
+  assert.equal(homeFor("mystery"), "/");
+});

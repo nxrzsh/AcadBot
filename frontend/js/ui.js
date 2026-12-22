@@ -27,8 +27,8 @@ export function render(root, ...nodes) {
   append(root, nodes);
 }
 
-export function button(label, { variant = "", onclick, type = "button", small = false, ...rest } = {}) {
-  const cls = ["btn", variant && `btn-${variant}`, small && "btn-small"].filter(Boolean).join(" ");
+export function button(label, { variant = "", onclick, type = "button", small = false, class: extra = "", ...rest } = {}) {
+  const cls = ["btn", variant && `btn-${variant}`, small && "btn-small", extra].filter(Boolean).join(" ");
   return h("button", { class: cls, type, onclick, ...rest }, label);
 }
 
@@ -103,4 +103,27 @@ export function form({ submitLabel, onSubmit, children = [], extraActions = [] }
 
 export function card(...children) {
   return h("section", { class: "card" }, children);
+}
+
+// Asks "are you sure?" in a modal box. Resolves true only if the person presses the confirm button.
+export function confirmDialog({ title, body, confirmLabel = "Yes", cancelLabel = "Cancel", danger = false }) {
+  return new Promise((resolve) => {
+    const dialog = h("dialog", { class: "dialog", "aria-labelledby": "dialog-title" });
+    const finish = (answer) => {
+      dialog.close();
+      dialog.remove();
+      resolve(answer);
+    };
+    dialog.append(
+      h("h2", { id: "dialog-title" }, title),
+      h("div", { class: "dialog-body" }, body),
+      h("div", { class: "actions" }, button(confirmLabel, { variant: danger ? "danger" : "", onclick: () => finish(true) }), button(cancelLabel, { variant: "quiet", onclick: () => finish(false) })),
+    );
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault(); // Esc counts as "Cancel"
+      finish(false);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
 }
