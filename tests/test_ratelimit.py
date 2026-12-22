@@ -1,4 +1,4 @@
-from ratelimit import LoginThrottle
+from app.ratelimit import LoginThrottle
 
 
 class Clock:
