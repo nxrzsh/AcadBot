@@ -1,0 +1,37 @@
+/* The easy-to-read look, used when the page says data-font="plain". The pixel look is the default
+   in the other CSS files; everything here only changes the typeface and the sizes that were tuned for it. */
+
+html[data-font="plain"] {
+  --font-body: var(--font-plain);
+  --font-head: var(--font-plain);
+  font-size: 20px;
+}
+
+html[data-font="plain"] body {
+  line-height: 1.6;
+  -webkit-font-smoothing: auto;
+  font-smooth: auto;
+}
+
+html[data-font="plain"] h1,
+html[data-font="plain"] h2,
+html[data-font="plain"] h3 { font-weight: 700; line-height: 1.3; }
+html[data-font="plain"] h1 { font-size: 1.7rem; }
+html[data-font="plain"] h2 { font-size: 1.35rem; }
+html[data-font="plain"] h3 { font-size: 1.15rem; }
+
+html[data-font="plain"] .brand-name { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+html[data-font="plain"] .who-title,
+html[data-font="plain"] .field .hint,
+html[data-font="plain"] .app-footer { font-size: 0.9rem; }
+html[data-font="plain"] .btn { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+html[data-font="plain"] .btn-small { font-size: 0.9rem; }
+html[data-font="plain"] input[type="file"]::file-selector-button { font-size: 0.9rem; font-weight: 700; }
+
+html[data-font="plain"] .admin-nav a { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+html[data-font="plain"] table.data th { font-size: 0.9rem; font-weight: 700; line-height: 1.3; }
+html[data-font="plain"] .badge { font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  html[data-font="plain"] { font-size: 19px; }
+}
