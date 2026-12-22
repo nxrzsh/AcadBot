@@ -20,7 +20,7 @@ Errors are JSON `{"detail": "..."}`. The detail is written to be shown to a pers
 
 1. `GET /api/health`: `{"status": "ok"}` for monitoring.
 2. `GET /api/setup/status` and `POST /api/setup`: first-run setup. `POST /api/setup` needs the `X-Setup-Token` header and creates the institute and the first administrator; it works once.
-3. `GET /api/institute`: name, type, term label and whether there is a logo. `GET /api/institute/logo`: the logo image.
+3. `GET /api/institute`: name, type, term label, whether there is a logo, and the look chosen for each side (`staff_font` and `student_font`, each `plain` or `pixel`). `GET /api/institute/logo`: the logo image.
 4. `GET /api/titles?institute_type=school|university|institute`: suggested staff titles.
 
 ## The signed-in person
@@ -40,7 +40,7 @@ Errors are JSON `{"detail": "..."}`. The detail is written to be shown to a pers
 
 Everything under `/api/admin/...` and the structure endpoints need an administrator.
 
-1. Institute: `GET` and `PATCH /api/admin/institute`, `PUT /api/admin/institute/logo` (multipart field `file`).
+1. Institute: `GET` and `PATCH /api/admin/institute` (including `staff_font` and `student_font`), `PUT /api/admin/institute/logo` (multipart field `file`).
 2. AI provider: `GET` and `PUT /api/admin/ai`, `GET /api/admin/ai/providers`, `POST /api/admin/ai/test`. The key is write-only; reads return only its last four characters.
 3. Structure: `/api/levels`, `/api/sections`, `/api/subjects` (list, create, rename or edit, delete). A level with sections, a section with students or assignments, and a subject with assignments or attendance cannot be deleted; the error says what is in the way.
 4. Staff: `/api/admin/users` (list, create, `PATCH` to edit or turn off, `POST /{id}/reset-password`). `/api/assignments` (list, create, delete) links a staff member to a section and subject.
