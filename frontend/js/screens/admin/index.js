@@ -6,6 +6,7 @@ const SECTIONS = [
   { id: "structure", label: "Classes & subjects", load: () => import("./structure.js") },
   { id: "students", label: "Students", load: () => import("./students.js") },
   { id: "staff", label: "Staff", load: () => import("./staff.js") },
+  { id: "attendance", label: "Attendance", load: () => import("./attendance.js") },
   { id: "uploads", label: "Uploads", load: () => import("./uploads.js") },
   { id: "ai", label: "AI assistant", load: () => import("./ai.js") },
 ];
