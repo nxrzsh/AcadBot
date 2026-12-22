@@ -23,3 +23,5 @@ table.data th { white-space: nowrap; font-family: var(--font-head); font-size: 0
 table.data .actions { margin-top: 0; gap: 8px; }
 table.data .btn, .badge { white-space: nowrap; }
 .badge + .badge, td > .badge:not(:first-child) { margin-left: 8px; }
+.code { font-family: var(--font-body); background: var(--bg-deep); border: 2px solid var(--line); padding: 8px 12px; overflow-wrap: anywhere; }
+.pager { align-items: center; }
