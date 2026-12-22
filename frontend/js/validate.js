@@ -49,3 +49,13 @@ export function makeTempPassword(randomBytes) {
   for (const byte of randomBytes) out += TEMP_ALPHABET[byte % TEMP_ALPHABET.length];
   return out;
 }
+
+const MAX_CSV_BYTES = 2 * 1024 * 1024;
+
+export function csvFileProblem(file) {
+  if (!file) return "Choose a CSV file first.";
+  if (file.size === 0) return "That file is empty.";
+  if (!/\.csv$/i.test(file.name)) return "Save the list as a CSV file (File, Save As, CSV) and choose that.";
+  if (file.size > MAX_CSV_BYTES) return "The file must be 2 MB or smaller.";
+  return null;
+}

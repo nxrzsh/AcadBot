@@ -69,3 +69,15 @@ test("a generated temporary password is 12 characters from an unambiguous alphab
   assert.equal(makeTempPassword(bytes), a); // same bytes, same result
   assert.notEqual(makeTempPassword(Uint8Array.from({ length: 12 }, (_, i) => i * 7 + 1)), a);
 });
+
+import { csvFileProblem } from "../../frontend/js/validate.js";
+
+test("a student list must be a non-empty file of at most 2 MB", () => {
+  assert.equal(csvFileProblem({ size: 500, name: "students.csv" }), null);
+  assert.equal(csvFileProblem({ size: 2 * 1024 * 1024, name: "students.csv" }), null);
+  assert.equal(csvFileProblem({ size: 2 * 1024 * 1024 + 1, name: "students.csv" }), "The file must be 2 MB or smaller.");
+  assert.equal(csvFileProblem({ size: 0, name: "students.csv" }), "That file is empty.");
+  assert.equal(csvFileProblem(null), "Choose a CSV file first.");
+  assert.equal(csvFileProblem({ size: 500, name: "students.xlsx" }), "Save the list as a CSV file (File, Save As, CSV) and choose that.");
+  assert.equal(csvFileProblem({ size: 500, name: "STUDENTS.CSV" }), null);
+});
