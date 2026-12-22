@@ -33,3 +33,19 @@ export function aiFormProblem({ provider, model, apiKey, hasKey }) {
   if (!hasKey && (!apiKey || !apiKey.trim())) return "Enter the API key from your AI provider.";
   return null;
 }
+
+export function tempPasswordProblem(password) {
+  const size = new TextEncoder().encode(password).length;
+  if (size < 8) return "The temporary password must be at least 8 characters.";
+  if (size > 72) return "The temporary password must be at most 72 bytes.";
+  return null;
+}
+
+// Letters and digits that cannot be mistaken for each other (no 0/O, 1/l/I), so it can be read out or copied by hand.
+const TEMP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+export function makeTempPassword(randomBytes) {
+  let out = "";
+  for (const byte of randomBytes) out += TEMP_ALPHABET[byte % TEMP_ALPHABET.length];
+  return out;
+}
