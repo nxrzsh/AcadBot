@@ -59,3 +59,9 @@ export function csvFileProblem(file) {
   if (file.size > MAX_CSV_BYTES) return "The file must be 2 MB or smaller.";
   return null;
 }
+
+// Both ends are "YYYY-MM-DD" from a date input, or empty when left open. That format sorts as text.
+export function dateRangeProblem(since, until) {
+  if (since && until && since > until) return "The “from” date must not be after the “to” date.";
+  return null;
+}

@@ -63,3 +63,8 @@ export function attendanceStatus(subject, threshold) {
   const run = needed === 1 ? "the next class" : `the next ${needed} classes in a row`;
   return { tone: "bad", text: `Below ${threshold}%. Attend ${run} to reach it.` };
 }
+
+export function describeRows({ rows_accepted: accepted, rows_skipped: skipped }) {
+  const base = plural(accepted, "row", "rows");
+  return skipped ? `${base}, ${skipped} skipped` : base;
+}
