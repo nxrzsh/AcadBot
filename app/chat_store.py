@@ -12,7 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import ChatMessage, ChatState
 
 
-async def append_message(session: AsyncSession, user_id: int, role: str, content: str) -> int:
+async def append_message(
+    session: AsyncSession, user_id: int, role: str, content: str, sources: list[dict] | None = None
+) -> int:
     """Stores a message and returns its number. The caller commits."""
     await session.execute(insert(ChatState).values(user_id=user_id).on_conflict_do_nothing())
     taken = (
@@ -23,7 +25,7 @@ async def append_message(session: AsyncSession, user_id: int, role: str, content
             .returning(ChatState.next_seq - 1)
         )
     ).scalar_one()
-    session.add(ChatMessage(user_id=user_id, seq=taken, role=role, content=content))
+    session.add(ChatMessage(user_id=user_id, seq=taken, role=role, content=content, sources=sources))
     await session.flush()
     return taken
 
@@ -70,7 +72,7 @@ async def page_history(
     rows = (await session.execute(query.order_by(ChatMessage.seq.desc()).limit(limit + 1))).scalars().all()
     more = len(rows) > limit
     page = [
-        {"seq": r.seq, "role": r.role, "content": r.content, "created_at": r.created_at}
+        {"seq": r.seq, "role": r.role, "content": r.content, "sources": r.sources or [], "created_at": r.created_at}
         for r in reversed(rows[:limit])
     ]
     return page, more
