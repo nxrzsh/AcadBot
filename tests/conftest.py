@@ -43,7 +43,12 @@ async def session(migrated_db):
     async with SessionLocal() as s:
         yield s
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE ai_settings, users, institute RESTART IDENTITY CASCADE"))
+        await conn.execute(
+            text(
+                "TRUNCATE ai_settings, users, institute, levels, sections, subjects "
+                "RESTART IDENTITY CASCADE"
+            )
+        )
 
 
 @pytest_asyncio.fixture
