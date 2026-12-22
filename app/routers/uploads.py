@@ -3,12 +3,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import Select, func, select
+from sqlalchemy import Date, DateTime, Integer, Text, cast, func, literal, null, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import require_roles
-from app.models import AttendanceUpload, Role, User
+from app.models import AttendanceUpload, Document, Role, User
 
 router = APIRouter(prefix="/api/admin/uploads", tags=["uploads"])
 me_router = APIRouter(prefix="/api/me/uploads", tags=["uploads"])
@@ -19,7 +19,7 @@ Kind = Literal["attendance", "document"]
 
 
 class UploadItem(BaseModel):
-    id: int
+    id: int  # unique within its kind only: an attendance upload and a document can share a number
     kind: str
     uploader_id: int | None  # None once the account has been deleted; the name below is kept
     uploader_name: str
@@ -31,10 +31,18 @@ class UploadItem(BaseModel):
     file_name: str
     file_format: str
     file_size: int
-    rows_accepted: int
-    rows_skipped: int
-    as_of_date: date
     created_at: datetime
+    # Attendance uploads only:
+    rows_accepted: int | None = None
+    rows_skipped: int | None = None
+    as_of_date: date | None = None
+    # Documents only:
+    title: str | None = None
+    scope: str | None = None
+    status: str | None = None
+    removed_at: datetime | None = None
+    removed_by_name: str | None = None
+    removed_reason: str | None = None
 
 
 class UploadPage(BaseModel):
@@ -46,11 +54,86 @@ def _day_start(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=timezone.utc)
 
 
+def _nothing(sql_type):
+    return cast(null(), sql_type)
+
+
+def _attendance_rows():
+    a = AttendanceUpload
+    return select(
+        literal("attendance").label("kind"),
+        a.id.label("id"),
+        a.uploaded_by.label("uploader_id"),
+        a.uploader_name.label("uploader_name"),
+        a.uploader_title.label("uploader_title"),
+        a.section_id.label("section_id"),
+        a.section_label.label("section_label"),
+        a.subject_id.label("subject_id"),
+        a.subject_label.label("subject_label"),
+        a.file_name.label("file_name"),
+        a.file_format.label("file_format"),
+        a.file_size.label("file_size"),
+        a.created_at.label("created_at"),
+        a.rows_accepted.label("rows_accepted"),
+        a.rows_skipped.label("rows_skipped"),
+        a.as_of_date.label("as_of_date"),
+        _nothing(Text).label("title"),
+        _nothing(Text).label("scope"),
+        _nothing(Text).label("status"),
+        _nothing(DateTime(timezone=True)).label("removed_at"),
+        _nothing(Text).label("removed_by_name"),
+        _nothing(Text).label("removed_reason"),
+    )
+
+
+def _document_rows():
+    d = Document
+    return select(
+        literal("document").label("kind"),
+        d.id.label("id"),
+        d.uploaded_by.label("uploader_id"),
+        d.uploader_name.label("uploader_name"),
+        d.uploader_title.label("uploader_title"),
+        d.section_id.label("section_id"),
+        func.coalesce(d.section_label, "Whole institute").label("section_label"),
+        d.subject_id.label("subject_id"),
+        func.coalesce(d.subject_label, "").label("subject_label"),
+        d.file_name.label("file_name"),
+        d.file_format.label("file_format"),
+        d.file_size.label("file_size"),
+        d.created_at.label("created_at"),
+        _nothing(Integer).label("rows_accepted"),
+        _nothing(Integer).label("rows_skipped"),
+        _nothing(Date).label("as_of_date"),
+        d.title.label("title"),
+        d.scope.label("scope"),
+        d.status.label("status"),
+        d.removed_at.label("removed_at"),
+        d.removed_by_name.label("removed_by_name"),
+        d.removed_reason.label("removed_reason"),
+    )
+
+
+def _filtered(query, model, *, uploader_id, section_id, subject_id, since, until):
+    """The filters are the same for both kinds, because both tables name these columns alike."""
+    if uploader_id is not None:
+        query = query.where(model.uploaded_by == uploader_id)
+    if section_id is not None:
+        query = query.where(model.section_id == section_id)
+    if subject_id is not None:
+        query = query.where(model.subject_id == subject_id)
+    if since is not None:
+        query = query.where(model.created_at >= _day_start(since))
+    if until is not None:
+        query = query.where(model.created_at < _day_start(until + timedelta(days=1)))
+    return query
+
+
 async def _page(
     session: AsyncSession,
-    query: Select,
     *,
     kind: Kind | None,
+    uploader_id: int | None,
     section_id: int | None,
     subject_id: int | None,
     since: date | None,
@@ -58,36 +141,18 @@ async def _page(
     limit: int,
     offset: int,
 ) -> UploadPage:
-    if kind == "document":  # documents arrive in phase 2; nothing to list yet
-        return UploadPage(total=0, items=[])
-    if section_id is not None:
-        query = query.where(AttendanceUpload.section_id == section_id)
-    if subject_id is not None:
-        query = query.where(AttendanceUpload.subject_id == subject_id)
-    if since is not None:
-        query = query.where(AttendanceUpload.created_at >= _day_start(since))
-    if until is not None:
-        query = query.where(AttendanceUpload.created_at < _day_start(until + timedelta(days=1)))
-    total = (await session.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    rows = (
-        await session.execute(
-            query.order_by(AttendanceUpload.created_at.desc(), AttendanceUpload.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-    ).scalars()
-    items = [
-        UploadItem(kind="attendance", uploader_id=r.uploaded_by, **{
-            field: getattr(r, field)
-            for field in (
-                "id", "uploader_name", "uploader_title", "section_id", "section_label", "subject_id",
-                "subject_label", "file_name", "file_format", "file_size", "rows_accepted",
-                "rows_skipped", "as_of_date", "created_at",
-            )
-        })
-        for r in rows
-    ]
-    return UploadPage(total=total, items=items)
+    filters = dict(uploader_id=uploader_id, section_id=section_id, subject_id=subject_id, since=since, until=until)
+    parts = []
+    if kind in (None, "attendance"):
+        parts.append(_filtered(_attendance_rows(), AttendanceUpload, **filters))
+    if kind in (None, "document"):
+        parts.append(_filtered(_document_rows(), Document, **filters))
+    rows = (parts[0] if len(parts) == 1 else union_all(*parts)).subquery()
+    total = (await session.execute(select(func.count()).select_from(rows))).scalar_one()
+    page = await session.execute(
+        select(rows).order_by(rows.c.created_at.desc(), rows.c.kind, rows.c.id.desc()).limit(limit).offset(offset)
+    )
+    return UploadPage(total=total, items=[UploadItem(**row._mapping) for row in page])
 
 
 @router.get("", response_model=UploadPage)
@@ -104,11 +169,8 @@ async def all_uploads(
     session: AsyncSession = Depends(get_session),
 ) -> UploadPage:
     """Everything uploaded, by anyone: who, what, for which section and subject, and when."""
-    query = select(AttendanceUpload)
-    if uploader_id is not None:
-        query = query.where(AttendanceUpload.uploaded_by == uploader_id)
     return await _page(
-        session, query, kind=kind, section_id=section_id, subject_id=subject_id,
+        session, kind=kind, uploader_id=uploader_id, section_id=section_id, subject_id=subject_id,
         since=since, until=until, limit=limit, offset=offset,
     )
 
@@ -126,8 +188,7 @@ async def my_uploads(
     session: AsyncSession = Depends(get_session),
 ) -> UploadPage:
     """The caller's own uploads. Staff never see other people's."""
-    query = select(AttendanceUpload).where(AttendanceUpload.uploaded_by == user.id)
     return await _page(
-        session, query, kind=kind, section_id=section_id, subject_id=subject_id,
+        session, kind=kind, uploader_id=user.id, section_id=section_id, subject_id=subject_id,
         since=since, until=until, limit=limit, offset=offset,
     )

@@ -75,7 +75,7 @@ async def test_filters(client, world):
     assert names(both) == ["third.csv"]
 
 
-async def test_document_kind_is_accepted_and_empty_until_documents_exist(client, world):
+async def test_document_kind_is_accepted_and_empty_when_there_are_no_documents(client, world):
     assert (await listing(client, world["admin"], "?kind=document"))["total"] == 0
     assert (await listing(client, world["admin"], "?kind=attendance"))["total"] == 3
     assert (await client.get("/api/admin/uploads?kind=video", headers=auth(world["admin"]))).status_code == 422
