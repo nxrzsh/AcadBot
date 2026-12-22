@@ -11,7 +11,7 @@ from app.db import get_session
 from app.deps import require_roles
 from app.models import Attendance, AttendanceUpload, Role, User
 from app.student_csv import MAX_BYTES
-from app.uploads import read_upload
+from app.uploads import clean_file_name, read_upload
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 staff_or_admin = require_roles(Role.admin, Role.staff)
@@ -74,12 +74,6 @@ class ConfirmOut(BaseModel):
     replaced: int
 
 
-def _clean_file_name(name: str | None) -> str:
-    """The name is shown in the admin overview, so keep it short, printable and path-free."""
-    base = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
-    return "".join(ch for ch in base if ch.isprintable())[:200] or "upload"
-
-
 @router.post("/confirm", response_model=ConfirmOut)
 async def confirm_attendance(
     file: UploadFile = File(...),
@@ -112,7 +106,7 @@ async def confirm_attendance(
         section_label=target.section_label,
         subject_id=target.subject_id,
         subject_label=target.subject_label,
-        file_name=_clean_file_name(file.filename),
+        file_name=clean_file_name(file.filename),
         file_format=plan.format,
         file_size=len(data),
         rows_accepted=len(plan.accepted),
