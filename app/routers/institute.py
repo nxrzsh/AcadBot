@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api", tags=["institute"])
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 TermLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+InfoText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 
 
 class PublicInstitute(BaseModel):
@@ -25,6 +26,7 @@ class PublicInstitute(BaseModel):
 class AdminInstitute(PublicInstitute):
     attendance_threshold: int
     staff_can_upload_institute_docs: bool
+    info_text: str
 
 
 class InstitutePatch(BaseModel):
@@ -33,6 +35,7 @@ class InstitutePatch(BaseModel):
     term_label: TermLabel | None = None
     attendance_threshold: int | None = Field(default=None, ge=0, le=100)
     staff_can_upload_institute_docs: bool | None = None
+    info_text: InfoText | None = None
 
     @model_validator(mode="after")
     def _no_explicit_nulls(self):
@@ -57,6 +60,7 @@ def _admin_view(institute: Institute) -> AdminInstitute:
         has_logo=institute.logo_bytes is not None,
         attendance_threshold=institute.attendance_threshold,
         staff_can_upload_institute_docs=institute.staff_can_upload_institute_docs,
+        info_text=institute.info_text,
     )
 
 
