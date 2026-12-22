@@ -71,7 +71,7 @@ async def login(
 
     throttle.record_success(ip, key)
     return TokenOut(
-        access_token=create_access_token(user.id), must_change_password=user.must_change_password
+        access_token=create_access_token(user.id, user.token_version), must_change_password=user.must_change_password
     )
 
 
@@ -89,6 +89,7 @@ async def change_password(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
+    user.token_version += 1  # signs this user out everywhere; they log in again with the new password
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

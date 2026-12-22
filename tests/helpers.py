@@ -27,7 +27,7 @@ async def make_user(
 
 
 def auth(user: User) -> dict[str, str]:
-    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+    return {"Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"}
 
 
 async def make_institute(session, **kw):

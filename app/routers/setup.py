@@ -101,4 +101,4 @@ async def run_setup(body: SetupIn, session: AsyncSession = Depends(get_session))
     except IntegrityError:
         await session.rollback()
         raise already
-    return SetupTokenOut(access_token=create_access_token(admin.id))
+    return SetupTokenOut(access_token=create_access_token(admin.id, admin.token_version))

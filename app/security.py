@@ -29,17 +29,18 @@ def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
 
 
-def create_access_token(user_id: int, expires_minutes: int | None = None) -> str:
+def create_access_token(user_id: int, token_version: int = 0, expires_minutes: int | None = None) -> str:
     minutes = settings.JWT_EXPIRE_MINUTES if expires_minutes is None else expires_minutes
     expire = datetime.now(timezone.utc) + timedelta(minutes=minutes)
     return jwt.encode(
-        {"sub": str(user_id), "exp": expire}, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM
+        {"sub": str(user_id), "ver": token_version, "exp": expire}, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM
     )
 
 
-def decode_access_token(token: str) -> int | None:
+def decode_access_token(token: str) -> tuple[int, int] | None:
+    """(user id, token version) from a valid token, else None."""
     try:
         payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
-        return int(payload["sub"])
+        return int(payload["sub"]), int(payload["ver"])
     except (JWTError, KeyError, ValueError, TypeError):
         return None
