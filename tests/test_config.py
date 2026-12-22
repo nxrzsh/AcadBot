@@ -46,3 +46,10 @@ def test_health_endpoint():
     response = TestClient(app).get("/api/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_document_search_defaults_come_from_the_evaluation():
+    # 0.6 keeps 95% of the answerable questions in evaluation/ and drops every off-topic passage.
+    # Change it only after re-running `python -m evaluation.run --real` and reading the sweep.
+    settings = make()
+    assert (settings.RAG_MIN_SIMILARITY, settings.RAG_TOP_PASSAGES) == (0.6, 5)
