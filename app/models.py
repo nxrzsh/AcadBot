@@ -242,3 +242,44 @@ class Attendance(Base):
     upload_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("attendance_uploads.id", ondelete="SET NULL")
     )
+
+
+CHAT_ROLES = ("user", "assistant")
+MAX_MESSAGE_CHARS = 20000
+
+
+class ChatState(Base):
+    """Per-student chat bookkeeping: the stored summary and the next message number to hand out."""
+
+    __tablename__ = "chat_state"
+    __table_args__ = (
+        CheckConstraint("next_seq >= 1", name="chat_state_next_seq_valid"),
+        CheckConstraint("summarized_upto >= 0", name="chat_state_summarized_upto_valid"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    summary: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Messages numbered below this are folded into the summary; this one and later are sent verbatim.
+    summarized_upto: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    next_seq: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        CheckConstraint(_in("role", CHAT_ROLES), name="chat_messages_role_valid"),
+        CheckConstraint(
+            f"char_length(content) BETWEEN 1 AND {MAX_MESSAGE_CHARS}", name="chat_messages_content_length"
+        ),
+        CheckConstraint("seq >= 1", name="chat_messages_seq_valid"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True)
+    role: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
