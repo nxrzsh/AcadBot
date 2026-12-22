@@ -39,12 +39,12 @@ _SQL = text(
     ),
     by_meaning AS (
         SELECT id, row_number() OVER (ORDER BY embedding <=> CAST(:vector AS vector), id) AS rank
-        FROM scoped ORDER BY embedding <=> CAST(:vector AS vector), id LIMIT :pool
+        FROM scoped WHERE :use_meaning ORDER BY embedding <=> CAST(:vector AS vector), id LIMIT :pool
     ),
     by_keyword AS (
         SELECT s.id, row_number() OVER (ORDER BY ts_rank_cd(s.tsv, k.query) DESC, s.id) AS rank
         FROM scoped s, (SELECT to_tsquery('english', :keywords) AS query) k
-        WHERE s.tsv @@ k.query
+        WHERE :use_keyword AND s.tsv @@ k.query
         ORDER BY ts_rank_cd(s.tsv, k.query) DESC, s.id LIMIT :pool
     ),
     merged AS (
@@ -79,7 +79,11 @@ async def find_passages(
     top_k: int | None = None,
     min_similarity: float | None = None,
     pool: int = POOL,
+    mode: str = "hybrid",
 ) -> list[Passage]:
+    """mode is "hybrid" (normal use), or "meaning" / "keyword" to use one search alone (for evaluation)."""
+    if mode not in ("hybrid", "meaning", "keyword"):
+        raise ValueError(f"Unknown search mode: {mode}")
     query = _query_text(question, previous_question)
     if not query:
         return []
@@ -96,6 +100,8 @@ async def find_passages(
             "keywords": keywords,
             "pool": pool,
             "rrf": RRF_K,
+            "use_meaning": mode != "keyword",
+            "use_keyword": mode != "meaning",
         },
     )
     passages = [Passage(**row._mapping) for row in rows]
