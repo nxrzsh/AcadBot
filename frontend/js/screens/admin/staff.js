@@ -1,6 +1,7 @@
 // Staff and administrator accounts, and which section and subject each teacher is assigned to.
 import { button, card, confirmDialog, field, form, formDialog, h, render } from "../../ui.js";
-import { makeTempPassword, required, tempPasswordProblem } from "../../validate.js";
+import { required, tempPasswordProblem } from "../../validate.js";
+import { newTempPassword, resetPasswordDialog } from "./password_dialog.js";
 
 const ROLES = [
   { value: "staff", label: "Teaching staff" },
@@ -8,7 +9,6 @@ const ROLES = [
 ];
 const ROLE_LABEL = { staff: "Teaching staff", admin: "Administrator" };
 
-const newTempPassword = () => makeTempPassword(crypto.getRandomValues(new Uint8Array(12)));
 
 export async function show({ api, content, toast, institute, user }) {
   const titles = (await api.get(`/api/titles?institute_type=${encodeURIComponent(institute.institute_type)}`)).titles;
@@ -66,20 +66,6 @@ export async function show({ api, content, toast, institute, user }) {
     });
   }
 
-  function resetPassword(person) {
-    formDialog({
-      title: `Reset password for ${person.name}`,
-      confirmLabel: "Reset password",
-      fields: [{ id: "temporary_password", label: "Temporary password", value: newTempPassword(), maxlength: 72, required: true, hint: "They are signed out and must choose a new password at their next sign-in." }],
-      async onSubmit(v) {
-        const problem = tempPasswordProblem(v.temporary_password);
-        if (problem) throw new Error(problem);
-        await api.post(`/api/admin/users/${person.id}/reset-password`, { temporary_password: v.temporary_password });
-        toast("Password reset. Pass the temporary password on to them.");
-      },
-    });
-  }
-
   async function setActive(person, active) {
     if (!active) {
       const yes = await confirmDialog({ title: `Turn off ${person.name}'s account?`, body: "They will no longer be able to sign in. Their uploads are kept. You can turn the account back on at any time.", confirmLabel: "Turn off", danger: true });
@@ -105,7 +91,7 @@ export async function show({ api, content, toast, institute, user }) {
             "div",
             { class: "actions" },
             button("Edit", { variant: "quiet", small: true, "aria-label": `Edit ${p.name}`, onclick: () => editPerson(p) }),
-            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${p.name}`, onclick: () => resetPassword(p) }),
+            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${p.name}`, onclick: () => resetPasswordDialog({ api, toast, person: p }) }),
             p.is_active
               ? button("Turn off", { variant: "danger", small: true, "aria-label": `Turn off ${p.name}`, onclick: () => setActive(p, false) })
               : button("Turn on", { variant: "quiet", small: true, "aria-label": `Turn on ${p.name}`, onclick: () => setActive(p, true) }),

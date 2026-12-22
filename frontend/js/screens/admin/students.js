@@ -3,6 +3,7 @@ import { button, card, field, form, formDialog, h, notice, render } from "../../
 import { plural } from "../../format.js";
 import { pageInfo } from "../../paging.js";
 import { csvFileProblem } from "../../validate.js";
+import { resetPasswordDialog } from "./password_dialog.js";
 
 const PAGE_SIZE = 50;
 
@@ -163,7 +164,16 @@ export async function show({ api, content, toast, institute }) {
         h("td", {}, s.level_name),
         h("td", {}, s.section_name),
         h("td", {}, h("span", { class: s.is_active ? "badge" : "badge badge-off" }, s.is_active ? "Active" : "Turned off")),
-        h("td", {}, button("Delete", { variant: "danger", small: true, "aria-label": `Delete ${s.name}`, onclick: () => deleteStudent(s) })),
+        h(
+          "td",
+          {},
+          h(
+            "div",
+            { class: "actions" },
+            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${s.name}`, onclick: () => resetPasswordDialog({ api, toast, person: s }) }),
+            button("Delete", { variant: "danger", small: true, "aria-label": `Delete ${s.name}`, onclick: () => deleteStudent(s) }),
+          ),
+        ),
       ),
     );
     render(
