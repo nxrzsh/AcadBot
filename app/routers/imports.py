@@ -11,6 +11,7 @@ from app.deps import require_roles
 from app.models import Role, User
 from app.student_csv import MAX_BYTES, CsvFileError
 from app.student_import import ImportPlan, apply_plan, build_plan
+from app.uploads import read_upload
 
 router = APIRouter(prefix="/api/admin/imports", tags=["import"])
 admin_only = require_roles(Role.admin)
@@ -42,16 +43,6 @@ class ConfirmOut(BaseModel):
     sections_created: int
 
 
-async def read_csv_upload(file: UploadFile) -> bytes:
-    data = await file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.",
-        )
-    return data
-
-
 async def plan_or_422(session: AsyncSession, data: bytes) -> ImportPlan:
     try:
         return await build_plan(session, data)
@@ -66,7 +57,7 @@ async def preview_import(
     session: AsyncSession = Depends(get_session),
 ) -> PreviewOut:
     """Dry run: reports what the file would do. Writes nothing."""
-    data = await read_csv_upload(file)
+    data = await read_upload(file, MAX_BYTES)
     plan = await plan_or_422(session, data)
     return PreviewOut(
         file_sha256=hashlib.sha256(data).hexdigest(),
@@ -88,7 +79,7 @@ async def confirm_import(
     session: AsyncSession = Depends(get_session),
 ) -> ConfirmOut:
     """Applies the file, in one transaction, but only if it is byte-for-byte the one previewed."""
-    data = await read_csv_upload(file)
+    data = await read_upload(file, MAX_BYTES)
     if hashlib.sha256(data).hexdigest() != file_sha256.strip().lower():
         raise HTTPException(
             status.HTTP_409_CONFLICT,
