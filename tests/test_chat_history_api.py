@@ -38,7 +38,7 @@ async def test_the_newest_messages_come_first_as_a_page_read_oldest_first(client
     await seed(session, world["pupil"], 15)  # 30 messages
     first = (await history(client, world["pupil"])).json()
     assert [m["seq"] for m in first["messages"]] == list(range(11, 31)) and first["has_more"] is True
-    assert set(first["messages"][0]) == {"seq", "role", "content", "created_at"}
+    assert set(first["messages"][0]) == {"seq", "role", "content", "sources", "created_at"}
     older = (await history(client, world["pupil"], before=11)).json()
     assert [m["seq"] for m in older["messages"]] == list(range(1, 11)) and older["has_more"] is False
 

@@ -23,6 +23,8 @@ from app.deps import require_roles
 from app.history import compact
 from app.llm.base import LLMProvider, ProviderError
 from app.models import MAX_MESSAGE_CHARS, Institute, Role, User
+from app.rag.answer import Source, check_reply
+from app.rag.retrieve import Passage, find_passages
 from app.routers.ai_settings import get_active_provider
 from app.section_view import load_section_view
 
@@ -53,12 +55,14 @@ class ChatOut(BaseModel):
     reply: str
     question_seq: int
     reply_seq: int
+    sources: list[Source] = []
 
 
 class HistoryMessage(BaseModel):
     seq: int
     role: str
     content: str
+    sources: list[Source] = []
     created_at: datetime
 
 
@@ -120,6 +124,7 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
     section = await load_section_view(session, user_id)
     attendance = await load_attendance_view(session, user_id)
     summary, summarized_upto, history = await chat_store.load_context(session, user_id)
+    passages = await _find_passages(session, question, section, history)
     await session.commit()  # nothing more to read: give the connection back before the slow call
 
     try:
@@ -133,7 +138,7 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
                 session, user_id, summary_now, new_upto=kept[0]["seq"], expected_upto=summarized_upto
             )
             await session.commit()
-        system = build_system_prompt(institute, section, attendance, date.today(), summary=summary_now)
+        system = build_system_prompt(institute, section, attendance, date.today(), summary=summary_now, passages=passages)
         messages = [{"role": m["role"], "content": m["content"]} for m in kept]
         messages.append({"role": "user", "content": question})
         reply = (await provider.complete(system, messages)).replace("\x00", "").strip()
@@ -144,11 +149,28 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
         logger.warning("AI provider returned an empty answer")
         raise _failed()
 
-    reply = reply[:MAX_MESSAGE_CHARS]
+    checked = check_reply(reply, passages)
+    reply = checked.reply[:MAX_MESSAGE_CHARS]
     question_seq = await chat_store.append_message(session, user_id, "user", question)
-    reply_seq = await chat_store.append_message(session, user_id, "assistant", reply)
+    reply_seq = await chat_store.append_message(
+        session, user_id, "assistant", reply, sources=[s.model_dump() for s in checked.sources] or None
+    )
     await session.commit()
-    return ChatOut(reply=reply, question_seq=question_seq, reply_seq=reply_seq)
+    return ChatOut(reply=reply, question_seq=question_seq, reply_seq=reply_seq, sources=checked.sources)
+
+
+async def _find_passages(session: AsyncSession, question: str, section, history: list[dict]) -> list[Passage]:
+    """Document passages for this question. If searching fails, the chat carries on without them:
+    attendance and teacher questions do not need documents."""
+    previous = next((m["content"] for m in reversed(history) if m["role"] == "user"), None)
+    try:
+        async with session.begin_nested():  # a savepoint: a failed search undoes only itself
+            return await find_passages(
+                session, question=question, section_id=section.section.id if section else None, previous_question=previous
+            )
+    except Exception:
+        logger.warning("Document search failed; answering without documents", exc_info=True)
+        return []
 
 
 @router.get("/history", response_model=HistoryOut)

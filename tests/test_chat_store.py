@@ -91,7 +91,7 @@ async def test_history_pages_run_newest_first_but_read_oldest_first(session, pup
     assert [m["seq"] for m in older] == list(range(6, 16)) and more is True
     oldest, more = await chat_store.page_history(session, pupil.id, before_seq=6, limit=10)
     assert [m["seq"] for m in oldest] == list(range(1, 6)) and more is False
-    assert set(newest[0]) == {"seq", "role", "content", "created_at"}
+    assert set(newest[0]) == {"seq", "role", "content", "sources", "created_at"}
 
 
 async def test_exactly_a_full_page_left_reports_no_more(session, pupil):

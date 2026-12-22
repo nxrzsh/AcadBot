@@ -62,7 +62,7 @@ async def test_a_question_is_answered_and_both_sides_are_stored(client, session,
     response = await ask(client, world["pupil"])
     assert response.status_code == 200
     assert response.json() == {
-        "reply": "You can miss 2 more Maths classes.", "question_seq": 1, "reply_seq": 2,
+        "reply": "You can miss 2 more Maths classes.", "question_seq": 1, "reply_seq": 2, "sources": [],
     }
     assert await stored(session, world["pupil"]) == [
         (1, "user", "How many classes can I miss?"), (2, "assistant", "You can miss 2 more Maths classes."),
