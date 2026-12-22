@@ -82,14 +82,6 @@ async def test_one_student_never_sees_anothers_messages(session, pupil, other):
     assert [m["content"] for m in page] == ["theirs"]
 
 
-async def test_a_message_can_be_taken_back(session, pupil):
-    first = await add(session, pupil, "user", "keep")
-    second = await add(session, pupil, "user", "undo me")
-    await chat_store.delete_message(session, pupil.id, second)
-    await session.commit()
-    assert [m["seq"] for m in (await chat_store.load_context(session, pupil.id))[2]] == [first]
-
-
 async def test_history_pages_run_newest_first_but_read_oldest_first(session, pupil):
     for i in range(1, 26):
         await add(session, pupil, "user" if i % 2 else "assistant", f"m{i}")

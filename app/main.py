@@ -11,8 +11,9 @@ from app.crypto import SecretsKeyError, decrypt
 from app.db import SessionLocal
 from app.middleware import BodySizeLimit
 from app.models import AISettings
+from app.chat_guard import ChatGuard
 from app.ratelimit import LoginThrottle
-from app.routers import ai_settings, assignments, attendance, auth, imports, institute, levels, me, sections, setup, students, subjects, titles, uploads, users
+from app.routers import ai_settings, assignments, attendance, auth, chat, imports, institute, levels, me, sections, setup, students, subjects, titles, uploads, users
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -21,6 +22,10 @@ def make_login_throttle() -> LoginThrottle:
         max_per_user=settings.LOGIN_MAX_FAILS_PER_USER,
         max_per_ip=settings.LOGIN_MAX_FAILS_PER_IP,
     )
+
+
+def make_chat_guard() -> ChatGuard:
+    return ChatGuard(per_minute=settings.CHAT_MAX_PER_MINUTE)
 
 
 @asynccontextmanager
@@ -49,6 +54,7 @@ def create_app(
         title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
     )
     app.state.login_throttle = make_login_throttle()
+    app.state.chat_guard = make_chat_guard()
 
     origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
     # Tokens travel in the Authorization header, never in cookies, so credentials stay off.
@@ -75,6 +81,7 @@ def create_app(
     app.include_router(attendance.router)
     app.include_router(uploads.router)
     app.include_router(uploads.me_router)
+    app.include_router(chat.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

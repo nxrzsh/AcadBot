@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     LOGIN_MAX_FAILS_PER_USER: int = 5   # per (client IP, login id)
     LOGIN_MAX_FAILS_PER_IP: int = 20    # per client IP, across login ids
 
+    # Every chat message costs money at the AI provider. 0 turns the limit off.
+    CHAT_MAX_PER_MINUTE: int = 10       # per student
+
     @field_validator("JWT_SECRET")
     @classmethod
     def _jwt_secret_must_be_strong(cls, value: str) -> str:

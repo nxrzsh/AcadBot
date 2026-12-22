@@ -126,3 +126,10 @@ def test_names_cannot_smuggle_instructions_onto_new_lines():
 def test_a_subject_with_no_classes_held_yet_does_not_print_none():
     text = prompt(attendance=attendance([subject("Maths", 0, 0)]))
     assert "None" not in text and "no classes have been held yet" in text
+
+
+def test_a_summary_of_older_messages_is_added_only_when_there_is_one():
+    assert "Earlier in this conversation" not in prompt()
+    assert "Earlier in this conversation" not in prompt(summary="   ")
+    text = prompt(summary="The student asked about Maths.")
+    assert text.rstrip().endswith("The student asked about Maths.") and "Earlier in this conversation" in text

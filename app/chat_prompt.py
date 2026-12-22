@@ -62,7 +62,11 @@ def _attendance_line(entry: SubjectAttendance, threshold: int) -> str:
 
 
 def build_system_prompt(
-    institute: Institute, section: SectionView | None, attendance: AttendanceView, today: date
+    institute: Institute,
+    section: SectionView | None,
+    attendance: AttendanceView,
+    today: date,
+    summary: str = "",
 ) -> str:
     parts = [RULES.format(institute=_line(institute.name), kind=f"a {_line(institute.institute_type)}")]
     parts.append(f"Today's date: {today.isoformat()}.")
@@ -92,4 +96,6 @@ def build_system_prompt(
         if attendance.overall is not None:
             lines.append(f"Overall: {_standing_text(attendance.overall, threshold)}")
         parts.append("\n".join(lines))
+    if summary.strip():
+        parts.append("Earlier in this conversation (summary of the older messages):\n" + summary.strip())
     return "\n\n".join(parts)

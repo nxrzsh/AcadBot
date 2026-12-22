@@ -59,12 +59,6 @@ async def save_summary(
     return result.rowcount == 1
 
 
-async def delete_message(session: AsyncSession, user_id: int, seq: int) -> None:
-    await session.execute(
-        delete(ChatMessage).where(ChatMessage.user_id == user_id, ChatMessage.seq == seq)
-    )
-
-
 async def page_history(
     session: AsyncSession, user_id: int, before_seq: int | None, limit: int
 ) -> tuple[list[dict], bool]:
