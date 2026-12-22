@@ -151,3 +151,28 @@ async def test_dismissing_follows_the_same_scope(client, world, session):
     assert (await client.delete(f"/api/unanswered/{ids['From a small group']}", headers=auth(world["admin"]))).status_code == 204
     assert (await client.delete("/api/unanswered/99999", headers=auth(world["admin"]))).status_code == 404
     assert [r.question for r in await rows(session)] == ["Gym timings?"]
+
+
+# ---- a student cannot flood the list ----
+
+async def test_only_so_many_different_questions_are_kept_per_day_and_place(client, world, provider, session, monkeypatch):
+    import app.rag.unanswered as unanswered
+
+    monkeypatch.setattr(unanswered, "MAX_DISTINCT_PER_DAY", 3)
+    provider.replies = [NO_ANSWER_REPLY]
+    for i in range(6):
+        await ask(client, world["pupils"][0], f"Junk question number {i}?")
+    assert [r.question for r in await rows(session)] == [f"Junk question number {i}?" for i in range(3)]
+    await ask(client, world["pupils"][1], "junk QUESTION number 1?")  # one already kept is still counted
+    assert [(r.question, r.times_asked) for r in await rows(session)][1] == ("Junk question number 1?", 2)
+
+
+async def test_the_cap_is_per_place_so_one_section_cannot_hide_anothers_questions(client, world, provider, session, monkeypatch):
+    import app.rag.unanswered as unanswered
+
+    monkeypatch.setattr(unanswered, "MAX_DISTINCT_PER_DAY", 2)
+    provider.replies = [NO_ANSWER_REPLY]
+    for i in range(4):
+        await ask(client, world["pupils"][0], f"Flood {i}?")  # section A, which keeps its name
+    await ask(client, world["small_pupil"], "A real question from a small group?")  # recorded without a section
+    assert sorted(r.question for r in await rows(session)) == ["A real question from a small group?", "Flood 0?", "Flood 1?"]
