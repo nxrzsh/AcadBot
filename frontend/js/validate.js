@@ -15,3 +15,15 @@ export function newPasswordProblem(password, again) {
 export function required(value, label) {
   return value === undefined || value === null || String(value).trim() === "" ? `${label} is required.` : null;
 }
+
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const MAX_LOGO_BYTES = 1024 * 1024;
+
+export function logoProblem(file) {
+  if (!file) return "Choose an image file first.";
+  if (file.size === 0) return "That file is empty.";
+  if (!LOGO_TYPES.includes(file.type)) return "The logo must be a PNG, JPEG or WebP image.";
+  if (file.size > MAX_LOGO_BYTES) return "The logo must be 1 MB or smaller.";
+  return null;
+}
+

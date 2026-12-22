@@ -15,6 +15,7 @@ const ROUTES = [
   { pattern: "/login", access: "anon", load: () => import("./screens/login.js") },
   { pattern: "/password", access: "pending", load: () => import("./screens/password.js") },
   { pattern: "/chat", access: "student", load: () => import("./screens/chat.js") },
+  { pattern: "/admin/:section", access: "admin", load: () => import("./screens/admin/index.js") },
 ];
 
 const api = createApi({

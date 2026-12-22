@@ -26,3 +26,17 @@ test("required values are trimmed before they are checked", () => {
   assert.equal(required(" Asha ", "Name"), null);
   assert.equal(required(undefined, "Name"), "Name is required.");
 });
+
+import { logoProblem } from "../../frontend/js/validate.js";
+
+test("a logo must be a PNG, JPEG or WebP of at most 1 MB", () => {
+  assert.equal(logoProblem({ size: 1000, type: "image/png" }), null);
+  assert.equal(logoProblem({ size: 1000, type: "image/jpeg" }), null);
+  assert.equal(logoProblem({ size: 1000, type: "image/webp" }), null);
+  assert.equal(logoProblem({ size: 1024 * 1024, type: "image/png" }), null);
+  assert.equal(logoProblem({ size: 1024 * 1024 + 1, type: "image/png" }), "The logo must be 1 MB or smaller.");
+  assert.equal(logoProblem({ size: 1000, type: "image/svg+xml" }), "The logo must be a PNG, JPEG or WebP image.");
+  assert.equal(logoProblem({ size: 1000, type: "" }), "The logo must be a PNG, JPEG or WebP image.");
+  assert.equal(logoProblem({ size: 0, type: "image/png" }), "That file is empty.");
+  assert.equal(logoProblem(null), "Choose an image file first.");
+});
