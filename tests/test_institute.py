@@ -134,3 +134,29 @@ async def test_logo_over_1mb_413(client, world):
     _, admin, _, _ = world
     assert (await put_logo(client, admin, PNG + b"0" * (1_048_576))).status_code == 413
     assert (await put_logo(client, admin, PNG + b"0" * (1_048_576 - len(PNG)))).status_code == 204
+
+
+async def test_info_text_starts_empty_and_the_admin_can_set_and_clear_it(client, world):
+    _, admin, _, _ = world
+    assert (await client.get("/api/admin/institute", headers=auth(admin))).json()["info_text"] == ""
+    text = "Library is open 9 to 5.\nFees are paid at the office."
+    saved = await client.patch("/api/admin/institute", json={"info_text": f"  {text}  "}, headers=auth(admin))
+    assert saved.status_code == 200 and saved.json()["info_text"] == text
+    cleared = await client.patch("/api/admin/institute", json={"info_text": ""}, headers=auth(admin))
+    assert cleared.json()["info_text"] == ""
+
+
+async def test_info_text_is_limited_and_cannot_be_null(client, world):
+    _, admin, _, _ = world
+    assert (await client.patch("/api/admin/institute", json={"info_text": "x" * 4000}, headers=auth(admin))).status_code == 200
+    assert (await client.patch("/api/admin/institute", json={"info_text": "x" * 4001}, headers=auth(admin))).status_code == 422
+    assert (await client.patch("/api/admin/institute", json={"info_text": None}, headers=auth(admin))).status_code == 422
+
+
+async def test_info_text_is_not_part_of_the_public_profile_and_staff_cannot_change_it(client, world):
+    _, admin, staff, student = world
+    await client.patch("/api/admin/institute", json={"info_text": "internal notes"}, headers=auth(admin))
+    assert "info_text" not in (await client.get("/api/institute")).json()
+    for user in (staff, student):
+        response = await client.patch("/api/admin/institute", json={"info_text": "x"}, headers=auth(user))
+        assert response.status_code == 403

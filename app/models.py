@@ -49,6 +49,7 @@ class Institute(Base):
         CheckConstraint("char_length(name) BETWEEN 1 AND 200", name="institute_name_length"),
         CheckConstraint("char_length(term_label) BETWEEN 1 AND 40", name="institute_term_label_length"),
         CheckConstraint("attendance_threshold BETWEEN 0 AND 100", name="institute_threshold_range"),
+        CheckConstraint("char_length(info_text) <= 4000", name="institute_info_text_length"),
         CheckConstraint(
             "logo_type IS NULL OR " + _in("logo_type", LOGO_TYPES), name="institute_logo_type_valid"
         ),
@@ -62,6 +63,8 @@ class Institute(Base):
     staff_can_upload_institute_docs: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=text("true")
     )
+    # What the admin wants the bot to be able to tell students: rules, timings, contacts.
+    info_text: Mapped[str] = mapped_column(Text, default="", server_default="")
     logo_bytes: Mapped[bytes | None] = mapped_column(LargeBinary)
     logo_type: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
