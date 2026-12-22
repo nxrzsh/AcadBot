@@ -52,7 +52,10 @@ class Settings(BaseSettings):
 
     # Document search. A passage is used only if its similarity to the question is at least
     # RAG_MIN_SIMILARITY (0 to 1, higher is stricter); at most RAG_TOP_PASSAGES go to the AI.
-    RAG_MIN_SIMILARITY: float = 0.5
+    # 0.6 was chosen from evaluation/ (see the README): it drops every off-topic passage and keeps
+    # 95% of questions that have an answer. It is a coarse filter: whether the documents really
+    # answer the question is left to the AI, which says so with [NO_ANSWER].
+    RAG_MIN_SIMILARITY: float = 0.6
     RAG_TOP_PASSAGES: int = 5
 
     @field_validator("JWT_SECRET")
