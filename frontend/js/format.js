@@ -68,3 +68,10 @@ export function describeRows({ rows_accepted: accepted, rows_skipped: skipped })
   const base = plural(accepted, "row", "rows");
   return skipped ? `${base}, ${skipped} skipped` : base;
 }
+
+export function attendancePreviewText({ accepted, skipped, replacing }) {
+  const saved = accepted ? `${plural(accepted, "student", "students")} will be saved.` : "Nothing can be saved.";
+  const skippedText = skipped ? ` ${plural(skipped, "row", "rows")} will be skipped.` : "";
+  const replacingText = replacing ? ` ${replacing} will replace numbers uploaded earlier.` : "";
+  return saved + skippedText + replacingText;
+}

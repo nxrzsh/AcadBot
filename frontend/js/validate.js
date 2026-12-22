@@ -65,3 +65,12 @@ export function dateRangeProblem(since, until) {
   if (since && until && since > until) return "The “from” date must not be after the “to” date.";
   return null;
 }
+
+export function attendanceFileProblem(file) {
+  if (!file) return "Choose the attendance file first.";
+  if (file.size === 0) return "That file is empty.";
+  if (/\.xls$/i.test(file.name)) return "Use a CSV, Excel (.xlsx) or PDF file. For an old .xls file, open it in Excel and save it as .xlsx first.";
+  if (!/\.(csv|xlsx|pdf)$/i.test(file.name)) return "Use a CSV, Excel (.xlsx) or PDF file.";
+  if (file.size > MAX_CSV_BYTES) return "The file must be 2 MB or smaller.";
+  return null;
+}
