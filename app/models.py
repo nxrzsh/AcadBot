@@ -384,3 +384,32 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
     embedding_model: Mapped[str] = mapped_column(Text)
     tsv = mapped_column(TSVECTOR, Computed("to_tsvector('english', text)", persisted=True))
+
+
+class UnansweredQuestion(Base):
+    """A question the assistant could not answer, kept so staff can see what is missing.
+
+    Deliberately anonymous: no user, no time of day, only the date. The section is kept only when
+    it has enough students to hide in (see app.rag.unanswered); otherwise it is NULL and only an
+    admin sees the question. The same question on the same day in the same place is one row with
+    a count. Free text can still identify someone, and staff are told so where they read it.
+    """
+
+    __tablename__ = "unanswered_questions"
+    __table_args__ = (
+        CheckConstraint("char_length(question) BETWEEN 1 AND 2000", name="unanswered_question_length"),
+        CheckConstraint("times_asked >= 1", name="unanswered_times_asked_valid"),
+        Index(
+            "unanswered_same_question_key",
+            "asked_on",
+            text("COALESCE(section_id, 0)"),
+            text("md5(lower(btrim(regexp_replace(question, '\\s+', ' ', 'g'))))"),
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    asked_on: Mapped[date] = mapped_column(Date)
+    section_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("sections.id", ondelete="SET NULL"))
+    question: Mapped[str] = mapped_column(Text)
+    times_asked: Mapped[int] = mapped_column(Integer, default=1, server_default="1")

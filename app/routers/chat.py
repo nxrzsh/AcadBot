@@ -25,6 +25,7 @@ from app.llm.base import LLMProvider, ProviderError
 from app.models import MAX_MESSAGE_CHARS, Institute, Role, User
 from app.rag.answer import Source, check_reply
 from app.rag.retrieve import Passage, find_passages
+from app.rag.unanswered import record_unanswered
 from app.routers.ai_settings import get_active_provider
 from app.section_view import load_section_view
 
@@ -155,6 +156,9 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
     reply_seq = await chat_store.append_message(
         session, user_id, "assistant", reply, sources=[s.model_dump() for s in checked.sources] or None
     )
+    if checked.unanswered:
+        # Given only the section and the question, never the student, so it cannot be traced back.
+        await record_unanswered(session, section.section.id if section else None, question)
     await session.commit()
     return ChatOut(reply=reply, question_seq=question_seq, reply_seq=reply_seq, sources=checked.sources)
 
