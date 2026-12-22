@@ -81,3 +81,10 @@ async def test_fonts_and_scripts_are_served_with_sensible_types():
     assert font.status_code == 200 and "font" in font.headers["content-type"]
     assert script.status_code == 200 and "javascript" in script.headers["content-type"]
     assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
+
+
+@pytest.mark.parametrize("path", [p for p in SCRIPTS if p.name != "ui.js"], ids=lambda p: str(p.relative_to(FRONTEND)))
+def test_lists_that_may_hold_nothing_go_through_render(path):
+    # replaceChildren turns a null child into the text "null" on the page; render() skips it.
+    # A call spread over several lines is where an optional child tends to hide, so use render() there.
+    assert not re.search(r"\.replaceChildren\(\s*\n", read(path))
