@@ -31,10 +31,10 @@ Errors are JSON `{"detail": "..."}`. The detail is written to be shown to a pers
 
 ## Chat (students)
 
-1. `POST /api/chat` with `{"message": "..."}` (1 to 2000 characters) returns `{"reply", "question_seq", "reply_seq"}`. The answer comes back whole, not streamed.
+1. `POST /api/chat` with `{"message": "..."}` (1 to 2000 characters) returns `{"reply", "question_seq", "reply_seq", "sources"}`. `sources` is a list of `{"n", "title", "page"}` for the documents the answer cites (`[n]` in the reply); `page` is null for formats without pages. The answer comes back whole, not streamed.
 2. `409`: the student already has a question in flight. `429` with `Retry-After`: over `CHAT_MAX_PER_MINUTE`. `503`: no AI provider is configured. `502`: the provider failed; the detail is a plain sentence and never contains the provider's own error text.
 3. A question and its answer are saved only after the provider answers, so a failed question leaves no trace.
-4. `GET /api/chat/history?limit=20&before=<seq>` returns `{"messages": [...], "has_more": true}`: the latest 20 messages (oldest first) when `before` is omitted, or the 20 before that sequence number. Use the first message's `seq` as the next `before`. `DELETE /api/chat/history` clears it (`204`, or `409` while a question is in flight).
+4. `GET /api/chat/history?limit=20&before=<seq>` returns `{"messages": [...], "has_more": true}` (each message has `seq`, `role`, `content`, `sources` and `created_at`): the latest 20 messages (oldest first) when `before` is omitted, or the 20 before that sequence number. Use the first message's `seq` as the next `before`. `DELETE /api/chat/history` clears it (`204`, or `409` while a question is in flight).
 
 ## Administrator
 
@@ -45,12 +45,25 @@ Everything under `/api/admin/...` and the structure endpoints need an administra
 3. Structure: `/api/levels`, `/api/sections`, `/api/subjects` (list, create, rename or edit, delete). A level with sections, a section with students or assignments, and a subject with assignments or attendance cannot be deleted; the error says what is in the way.
 4. Staff: `/api/admin/users` (list, create, `PATCH` to edit or turn off, `POST /{id}/reset-password`). `/api/assignments` (list, create, delete) links a staff member to a section and subject.
 5. Students: `POST /api/admin/imports/preview` and `/confirm` (multipart `file`; confirm also needs the `file_sha256` returned by preview, and the identical file). `GET /api/admin/students?q=&section_id=&limit=&offset=` and `DELETE /api/admin/students/{id}?confirm=<student id>`.
-6. Uploads: `GET /api/admin/uploads?uploader_id=&section_id=&subject_id=&since=&until=&limit=&offset=`.
+6. Uploads: `GET /api/admin/uploads?uploader_id=&section_id=&subject_id=&kind=&since=&until=&limit=&offset=`. `kind` is `attendance` or `document`; both kinds are listed together, newest first. Document rows add `title`, `scope`, `status`, `error`, `page_count`, `chunk_count` and, once removed, `removed_at`, `removed_by_name` and `removed_reason` (`removed` or `replaced`). Staff have the same list for their own uploads at `GET /api/me/uploads`.
 
 ## Attendance (staff and administrators)
 
 1. `POST /api/attendance/preview` is multipart with `file`, `section_id`, `subject_id` and optionally `as_of` (a date). It writes nothing and returns how many rows would be saved, which would be skipped and why.
 2. `POST /api/attendance/confirm` takes the same fields plus the `file_sha256` from the preview, and saves. Staff are limited to their assigned sections and subjects; administrators can use any.
+
+## Documents (staff and administrators)
+
+1. `POST /api/documents` is multipart with `file`, `scope` (`institute` or `section`), `section_id` and `subject_id` (section scope only; the subject is a label) and optionally `title`. It answers `202` at once; the file is read in the background. Staff may use only their assigned sections, and `institute` only while the administrator allows it (`403` otherwise). `413`: too large; `422`: not readable (scanned, encrypted, damaged, or an unsupported type), with a plain sentence.
+2. `GET /api/documents` lists the caller's own live documents (`total`, `items`, and `max_file_bytes`, the size limit in force). `GET /api/documents/{id}` shows one, with `status` (`processing`, `ready` or `failed`) and `error`. Poll it until it leaves `processing`.
+3. `DELETE /api/documents/{id}` removes it from answers at once (`204`). Staff can remove only their own; someone else's document is `404`. Administrators can remove any.
+4. Uploading the same file name for the same section (or institute-wide) replaces the earlier document.
+
+## Unanswered questions (staff and administrators)
+
+1. `GET /api/unanswered?section_id=&limit=&offset=` returns `{"total", "items"}`, each item `{"id", "asked_on", "section_id", "section_label", "question", "times_asked"}`, most asked first. Staff see the sections they are assigned to; administrators see all, including questions whose section is hidden because it has fewer than 5 students (`section_id` null).
+2. `DELETE /api/unanswered/{id}` dismisses one (`204`; `404` outside your scope).
+3. Nothing in these records identifies the student.
 
 ## Connecting your own website
 
