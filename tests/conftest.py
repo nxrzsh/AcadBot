@@ -1,13 +1,22 @@
 import os
 
-# Must be set before any app module is imported (config.Settings() runs at import).
-os.environ.setdefault(
-    "DATABASE_URL",
-    os.environ.get(
-        "TEST_DATABASE_URL",
-        "postgresql+asyncpg://postgres:postgres@localhost:5433/acadbot_test",
-    ),
+import pytest
+
+# The suite truncates tables and downgrades the schema, so it must only ever touch a database
+# that is clearly a test database. An exported DATABASE_URL is deliberately ignored.
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5433/acadbot_test"
 )
+_database_name = TEST_DATABASE_URL.rsplit("/", 1)[-1].split("?")[0]
+if not _database_name.endswith("_test"):
+    pytest.exit(
+        f"Refusing to run: the test database is named {_database_name!r}. "
+        "Its name must end with '_test' because the tests wipe it.",
+        returncode=2,
+    )
+
+# Must be set before any app module is imported (config.Settings() runs at import).
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ.setdefault("SETUP_TOKEN", "test-setup-token-1234")
 os.environ.setdefault("JWT_SECRET", "x" * 48)
 
