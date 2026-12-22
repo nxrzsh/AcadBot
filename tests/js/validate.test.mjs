@@ -92,3 +92,14 @@ test("a date range may leave either end open but may not run backwards", () => {
   assert.equal(dateRangeProblem("2026-01-01", "2026-02-01"), null);
   assert.equal(dateRangeProblem("2026-02-01", "2026-01-01"), "The “from” date must not be after the “to” date.");
 });
+
+import { attendanceFileProblem } from "../../frontend/js/validate.js";
+
+test("an attendance file is a non-empty CSV, Excel or PDF file of at most 2 MB", () => {
+  for (const name of ["a.csv", "a.xlsx", "a.pdf", "A.PDF", "Roll Call.Xlsx"]) assert.equal(attendanceFileProblem({ size: 10, name }), null, name);
+  assert.equal(attendanceFileProblem(null), "Choose the attendance file first.");
+  assert.equal(attendanceFileProblem({ size: 0, name: "a.csv" }), "That file is empty.");
+  assert.equal(attendanceFileProblem({ size: 2 * 1024 * 1024 + 1, name: "a.csv" }), "The file must be 2 MB or smaller.");
+  assert.equal(attendanceFileProblem({ size: 10, name: "a.xls" }), "Use a CSV, Excel (.xlsx) or PDF file. For an old .xls file, open it in Excel and save it as .xlsx first.");
+  assert.equal(attendanceFileProblem({ size: 10, name: "a.docx" }), "Use a CSV, Excel (.xlsx) or PDF file.");
+});

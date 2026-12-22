@@ -89,3 +89,14 @@ test("an upload's rows are described with skipped rows only when there are some"
   assert.equal(describeRows({ rows_accepted: 38, rows_skipped: 2 }), "38 rows, 2 skipped");
   assert.equal(describeRows({ rows_accepted: 0, rows_skipped: 1 }), "0 rows, 1 skipped");
 });
+
+import { attendancePreviewText } from "../../frontend/js/format.js";
+
+test("the attendance preview says what will be saved, skipped and replaced", () => {
+  assert.equal(attendancePreviewText({ accepted: 30, skipped: 0, replacing: 0 }), "30 students will be saved.");
+  assert.equal(attendancePreviewText({ accepted: 1, skipped: 0, replacing: 0 }), "1 student will be saved.");
+  assert.equal(attendancePreviewText({ accepted: 28, skipped: 2, replacing: 0 }), "28 students will be saved. 2 rows will be skipped.");
+  assert.equal(attendancePreviewText({ accepted: 30, skipped: 1, replacing: 12 }), "30 students will be saved. 1 row will be skipped. 12 will replace numbers uploaded earlier.");
+  assert.equal(attendancePreviewText({ accepted: 5, skipped: 0, replacing: 1 }), "5 students will be saved. 1 will replace numbers uploaded earlier.");
+  assert.equal(attendancePreviewText({ accepted: 0, skipped: 4, replacing: 0 }), "Nothing can be saved. 4 rows will be skipped.");
+});
