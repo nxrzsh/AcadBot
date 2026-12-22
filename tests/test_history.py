@@ -1,6 +1,6 @@
 import asyncio
 
-from history import compact
+from app.history import compact
 
 
 def msgs(start, count, size=80):

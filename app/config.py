@@ -1,0 +1,64 @@
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MIN_JWT_SECRET_LENGTH = 32
+MIN_SETUP_TOKEN_LENGTH = 16
+_PLACEHOLDER_SECRETS = {
+    "your_secret_key_here",
+    "any_long_random_string",
+    "changeme",
+    "change_me",
+    "secret",
+    "dummy",
+}
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env")
+
+    DATABASE_URL: str
+    # Protects the first-run setup screen. Anyone who can reach the server before
+    # setup is complete could otherwise claim the institute.
+    SETUP_TOKEN: str
+    JWT_SECRET: str
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 480
+
+    # Encrypts the AI provider key stored in the database (a Fernet key).
+    SECRETS_KEY: str = ""
+
+    # Optional first-start AI provider; the admin console value wins once saved.
+    LLM_PROVIDER: str = ""
+    LLM_API_KEY: str = ""
+    LLM_MODEL: str = ""
+
+    FRONTEND_ENABLED: bool = True
+    CORS_ORIGINS: str = "http://localhost:8000"
+
+    # Login throttling: only failed attempts count, within a sliding window.
+    LOGIN_WINDOW_SECONDS: int = 60
+    LOGIN_MAX_FAILS_PER_USER: int = 5   # per (client IP, login id)
+    LOGIN_MAX_FAILS_PER_IP: int = 20    # per client IP, across login ids
+
+    @field_validator("JWT_SECRET")
+    @classmethod
+    def _jwt_secret_must_be_strong(cls, value: str) -> str:
+        if value.strip().lower() in _PLACEHOLDER_SECRETS or len(value) < MIN_JWT_SECRET_LENGTH:
+            raise ValueError(
+                f"JWT_SECRET is a placeholder or shorter than {MIN_JWT_SECRET_LENGTH} characters. "
+                'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+            )
+        return value
+
+    @field_validator("SETUP_TOKEN")
+    @classmethod
+    def _setup_token_must_be_long_enough(cls, value: str) -> str:
+        if len(value) < MIN_SETUP_TOKEN_LENGTH:
+            raise ValueError(
+                f"SETUP_TOKEN must be at least {MIN_SETUP_TOKEN_LENGTH} characters. "
+                'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(24))"'
+            )
+        return value
+
+
+settings = Settings()
