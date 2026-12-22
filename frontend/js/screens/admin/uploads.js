@@ -30,7 +30,8 @@ export async function show({ api, content, institute }) {
       state.offset = page.offset;
       return load();
     }
-    listBox.replaceChildren(
+    render(
+      listBox,
       data.total === 0 ? h("p", { class: "muted" }, state.params.toString() ? "No uploads match those filters." : "Nothing has been uploaded yet.") : uploadsTable(data.items, { showUploader: true }),
       data.total === 0
         ? null

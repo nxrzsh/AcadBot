@@ -12,7 +12,7 @@ export async function show({ api, content, toast, institute }) {
 
   // ---- Import -------------------------------------------------------------------------------
   const fileInput = h("input", { type: "file", id: "csv-file", accept: ".csv,text/csv", class: "input" });
-  const previewBox = h("div", { "aria-live": "polite" });
+  const previewBox = h("div", { class: "result-box", "aria-live": "polite" });
   let previewed = null; // { file, digest } of the last clean preview
 
   function showPreview(result, file) {
@@ -113,7 +113,8 @@ export async function show({ api, content, toast, institute }) {
     const [levels, sections] = await Promise.all([api.get("/api/levels"), api.get("/api/sections")]);
     const levelName = new Map(levels.map((l) => [l.id, l.name]));
     const chosen = sectionFilter.input.value;
-    sectionFilter.input.replaceChildren(
+    render(
+      sectionFilter.input,
       h("option", { value: "" }, "All"),
       ...sections.map((s) => h("option", { value: String(s.id), selected: String(s.id) === chosen }, `${levelName.get(s.level_id)}, section ${s.name}`)),
     );
@@ -165,7 +166,8 @@ export async function show({ api, content, toast, institute }) {
         h("td", {}, button("Delete", { variant: "danger", small: true, "aria-label": `Delete ${s.name}`, onclick: () => deleteStudent(s) })),
       ),
     );
-    listBox.replaceChildren(
+    render(
+      listBox,
       data.total === 0
         ? h("p", { class: "muted" }, state.q || state.sectionId ? "No students match that search." : "No students yet. Import a list above.")
         : h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("thead", {}, h("tr", {}, ["Student ID", "Name", term[0].toUpperCase() + term.slice(1), "Section", "Status", "Actions"].map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, rows))),

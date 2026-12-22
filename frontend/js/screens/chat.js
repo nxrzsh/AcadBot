@@ -127,7 +127,8 @@ export async function show({ api, institute, user, main, toast }) {
     }
     for (const m of shown) nodes.push(bubble(m.role, m.content, m.created_at));
     log.replaceChildren(...nodes);
-    suggestions.replaceChildren(
+    render(
+      suggestions,
       ...(shown.length === 0 ? SUGGESTIONS.map((text) => button(text, { variant: "quiet", small: true, onclick: () => ask(text) })) : []),
     );
     scrollToEnd();
