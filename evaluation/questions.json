@@ -1,0 +1,481 @@
+[
+ {
+  "q": "How many books can an undergraduate borrow at one time?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "library"
+  ]
+ },
+ {
+  "q": "What happens if I lose a library book?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "library"
+  ]
+ },
+ {
+  "q": "Can I go to the library on a Saturday?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "library"
+  ]
+ },
+ {
+  "q": "What is form LIB-4 for?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "keyword",
+  "expect": [
+   "library"
+  ]
+ },
+ {
+  "q": "How do I get a book that our library does not have?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "library"
+  ]
+ },
+ {
+  "q": "What time does the hostel gate shut at night?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "hostel"
+  ]
+ },
+ {
+  "q": "Can my parents come to see me in the hostel?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "hostel"
+  ]
+ },
+ {
+  "q": "What is form HST-2?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "keyword",
+  "expect": [
+   "hostel"
+  ]
+ },
+ {
+  "q": "Am I allowed to keep a heater in my room?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "hostel"
+  ]
+ },
+ {
+  "q": "When is breakfast served in the mess?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "hostel"
+  ]
+ },
+ {
+  "q": "Can I use a calculator in the exam hall?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "exams"
+  ]
+ },
+ {
+  "q": "How late can I walk into the exam?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "exams"
+  ]
+ },
+ {
+  "q": "How much does it cost to ask for revaluation?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "exams"
+  ]
+ },
+ {
+  "q": "What is the punishment for cheating in an exam?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "exams"
+  ]
+ },
+ {
+  "q": "What does rule E-14 say?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "keyword",
+  "expect": [
+   "exams"
+  ]
+ },
+ {
+  "q": "When do I have to pay the exam fee?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "fees"
+  ]
+ },
+ {
+  "q": "Is there a fine for paying my fees late?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "fees"
+  ]
+ },
+ {
+  "q": "Can I pay the tuition in two parts?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "fees"
+  ]
+ },
+ {
+  "q": "How much money do I get back if I leave in the first week?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "fees"
+  ]
+ },
+ {
+  "q": "By when should I apply for a scholarship fee waiver?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "fees"
+  ]
+ },
+ {
+  "q": "What is the minimum attendance I need?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "attendance"
+  ]
+ },
+ {
+  "q": "I was ill for a week. Can my absences be excused?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "attendance"
+  ]
+ },
+ {
+  "q": "Below what attendance am I not allowed to write the exam?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "attendance"
+  ]
+ },
+ {
+  "q": "Who should I complain to first if I have a problem with a teacher?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "grievance"
+  ]
+ },
+ {
+  "q": "What is the anti-ragging helpline number?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "keyword",
+  "expect": [
+   "grievance"
+  ]
+ },
+ {
+  "q": "How long does the institute take to answer a complaint?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "grievance"
+  ]
+ },
+ {
+  "q": "What CGPA do I need to sit for campus placements?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "placements"
+  ]
+ },
+ {
+  "q": "Can I try more companies after I accept one offer?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "placements"
+  ]
+ },
+ {
+  "q": "What happens if I miss a placement test?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "placements"
+  ]
+ },
+ {
+  "q": "How much is the bus pass?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "transport"
+  ]
+ },
+ {
+  "q": "Which bus goes to the railway station?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "keyword",
+  "expect": [
+   "transport"
+  ]
+ },
+ {
+  "q": "When does the last bus leave in the evening?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "transport"
+  ]
+ },
+ {
+  "q": "When is the industrial visit?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "visit_a"
+  ]
+ },
+ {
+  "q": "What should I wear to the data centre?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "visit_a"
+  ]
+ },
+ {
+  "q": "By when must the permission slip be handed in?",
+  "as": "A",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "visit_a"
+  ]
+ },
+ {
+  "q": "What do I have to wear in the chemistry lab?",
+  "as": "B",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "lab_b"
+  ]
+ },
+ {
+  "q": "On which day and time is our chemistry lab?",
+  "as": "B",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "lab_b"
+  ]
+ },
+ {
+  "q": "How much do I pay if I break a glass beaker in the lab?",
+  "as": "B",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "lab_b"
+  ]
+ },
+ {
+  "q": "What is the hostel visiting time?",
+  "as": "none",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "hostel"
+  ]
+ },
+ {
+  "q": "How much is tuition each semester?",
+  "as": "none",
+  "kind": "answerable",
+  "type": "paraphrase",
+  "expect": [
+   "fees"
+  ]
+ },
+ {
+  "q": "What is on the canteen menu today?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Is there a swimming pool on the campus?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "How much does it cost to park a car on campus?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "When does the next semester begin?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Who is the head of the mechanical department?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is the wifi password in the hostel?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Does the institute offer a PhD in physics?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "What is the dress code for teachers?",
+  "as": "A",
+  "kind": "unanswerable"
+ },
+ {
+  "q": "Who won the football world cup in 2018?",
+  "as": "A",
+  "kind": "offtopic"
+ },
+ {
+  "q": "Write me a short poem about the sea.",
+  "as": "A",
+  "kind": "offtopic"
+ },
+ {
+  "q": "What is the capital of France?",
+  "as": "A",
+  "kind": "offtopic"
+ },
+ {
+  "q": "How do I cook pasta?",
+  "as": "A",
+  "kind": "offtopic"
+ },
+ {
+  "q": "Explain how photosynthesis works.",
+  "as": "A",
+  "kind": "offtopic"
+ },
+ {
+  "q": "What is 17 times 23?",
+  "as": "A",
+  "kind": "offtopic"
+ },
+ {
+  "q": "What do I have to wear in the chemistry lab?",
+  "as": "A",
+  "kind": "cross",
+  "forbid": [
+   "lab_b"
+  ]
+ },
+ {
+  "q": "On which day is the chemistry lab and where?",
+  "as": "A",
+  "kind": "cross",
+  "forbid": [
+   "lab_b"
+  ]
+ },
+ {
+  "q": "When is the industrial visit to the data centre?",
+  "as": "B",
+  "kind": "cross",
+  "forbid": [
+   "visit_a"
+  ]
+ },
+ {
+  "q": "What should I wear to the data centre?",
+  "as": "B",
+  "kind": "cross",
+  "forbid": [
+   "visit_a"
+  ]
+ },
+ {
+  "q": "When is the data centre visit and what do I wear in the chemistry lab?",
+  "as": "none",
+  "kind": "cross",
+  "forbid": [
+   "visit_a",
+   "lab_b"
+  ]
+ },
+ {
+  "q": "By when must the permission slip be handed in?",
+  "as": "none",
+  "kind": "cross",
+  "forbid": [
+   "visit_a"
+  ]
+ }
+]
