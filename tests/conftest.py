@@ -52,3 +52,11 @@ def _fast_bcrypt():
     from app.security import pwd_context
 
     pwd_context.update(bcrypt__rounds=4)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_login_throttle():
+    """Every test starts with an empty throttle; ASGI tests all share one client IP."""
+    from app.main import app, make_login_throttle
+
+    app.state.login_throttle = make_login_throttle()
