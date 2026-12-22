@@ -12,7 +12,7 @@ from app.db import SessionLocal
 from app.middleware import BodySizeLimit
 from app.models import AISettings
 from app.ratelimit import LoginThrottle
-from app.routers import ai_settings, assignments, auth, imports, institute, levels, sections, setup, students, subjects, titles, users
+from app.routers import ai_settings, assignments, auth, imports, institute, levels, me, sections, setup, students, subjects, titles, users
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -71,6 +71,7 @@ def create_app(
     app.include_router(assignments.me_router)
     app.include_router(imports.router)
     app.include_router(students.router)
+    app.include_router(me.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
