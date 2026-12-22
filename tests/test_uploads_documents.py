@@ -112,3 +112,16 @@ async def test_a_deleted_uploader_leaves_the_document_row_with_the_name(client, 
     await session.commit()
     row = next(i for i in (await listing(client, world["admin"]))["items"] if i["file_name"] == "hostel.txt")
     assert row["uploader_id"] is None and row["uploader_name"] == "Ms Iyer"
+
+
+async def test_a_document_row_carries_what_the_status_sentence_needs(client, world, session):
+    ready = await make_document(
+        session, world["rao"], b"Ready text here.", "ready.txt", title="Ready one", status="ready", page_count=3, chunk_count=7, created_at=at(12)
+    )
+    failed = await make_document(
+        session, world["rao"], b"Failed text.", "failed.txt", title="Failed one", status="failed", error="This PDF is scanned.", created_at=at(13)
+    )
+    items = {i["file_name"]: i for i in (await listing(client, world["admin"]))["items"]}
+    assert (items["ready.txt"]["page_count"], items["ready.txt"]["chunk_count"], items["ready.txt"]["error"]) == (3, 7, None)
+    assert (items["failed.txt"]["status"], items["failed.txt"]["error"]) == ("failed", "This PDF is scanned.")
+    assert (items["att9.csv"]["page_count"], items["att9.csv"]["chunk_count"], items["att9.csv"]["error"]) == (None, None, None)

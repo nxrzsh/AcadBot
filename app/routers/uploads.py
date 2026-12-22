@@ -40,6 +40,9 @@ class UploadItem(BaseModel):
     title: str | None = None
     scope: str | None = None
     status: str | None = None
+    error: str | None = None
+    page_count: int | None = None
+    chunk_count: int | None = None
     removed_at: datetime | None = None
     removed_by_name: str | None = None
     removed_reason: str | None = None
@@ -80,6 +83,9 @@ def _attendance_rows():
         _nothing(Text).label("title"),
         _nothing(Text).label("scope"),
         _nothing(Text).label("status"),
+        _nothing(Text).label("error"),
+        _nothing(Integer).label("page_count"),
+        _nothing(Integer).label("chunk_count"),
         _nothing(DateTime(timezone=True)).label("removed_at"),
         _nothing(Text).label("removed_by_name"),
         _nothing(Text).label("removed_reason"),
@@ -108,6 +114,9 @@ def _document_rows():
         d.title.label("title"),
         d.scope.label("scope"),
         d.status.label("status"),
+        d.error.label("error"),
+        d.page_count.label("page_count"),
+        d.chunk_count.label("chunk_count"),
         d.removed_at.label("removed_at"),
         d.removed_by_name.label("removed_by_name"),
         d.removed_reason.label("removed_reason"),
