@@ -3,13 +3,14 @@
 Nothing here writes. The same plan feeds the preview and (in the confirm step) the real import,
 so the two can never disagree about what a file means.
 """
+import asyncio
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Level, Role, Section, User
-from app.security import validate_password
+from app.models import Level, Role, Section, Student, User
+from app.security import hash_temporary_password, validate_password
 from app.student_csv import CsvRow, RowError, parse_students_csv
 
 
@@ -91,3 +92,80 @@ async def _plan_structure(session: AsyncSession, plan: ImportPlan, rows: list[Cs
         if section_key not in sections and section_key not in seen_sections:
             seen_sections.add(section_key)
             plan.new_sections.append((row.level, row.section))
+
+
+@dataclass
+class ImportResult:
+    created: int
+    updated: int
+    levels_created: int
+    sections_created: int
+
+
+def _new_user(row: CsvRow, password_hash: str) -> User:
+    return User(
+        login_id=row.student_id,
+        name=row.name,
+        role=Role.student.value,
+        password_hash=password_hash,
+        must_change_password=True,
+    )
+
+
+async def apply_plan(session: AsyncSession, plan: ImportPlan) -> ImportResult:
+    """Writes the plan inside the caller's transaction. The caller commits, or rolls everything back."""
+    # bcrypt is slow and releases the GIL, so hash in worker threads before touching the database.
+    hashes = await asyncio.gather(
+        *(asyncio.to_thread(hash_temporary_password, row.password) for row in plan.creates)
+    )
+
+    level_ids = {name.lower(): id_ for id_, name in (await session.execute(select(Level.id, Level.name))).all()}
+    for name in plan.new_levels:
+        level = Level(name=name)
+        session.add(level)
+        await session.flush()
+        level_ids[name.lower()] = level.id
+
+    section_ids = {
+        (level.lower(), name.lower()): id_
+        for id_, level, name in (
+            await session.execute(
+                select(Section.id, Level.name, Section.name).join(Level, Level.id == Section.level_id)
+            )
+        ).all()
+    }
+    for level_name, section_name in plan.new_sections:
+        section = Section(level_id=level_ids[level_name.lower()], name=section_name)
+        session.add(section)
+        await session.flush()
+        section_ids[(level_name.lower(), section_name.lower())] = section.id
+
+    def section_of(row: CsvRow) -> int:
+        return section_ids[(row.level.lower(), row.section.lower())]
+
+    users = [_new_user(row, password_hash) for row, password_hash in zip(plan.creates, hashes)]
+    session.add_all(users)
+    await session.flush()
+    session.add_all(
+        Student(user_id=user.id, section_id=section_of(row)) for user, row in zip(users, plan.creates)
+    )
+
+    if plan.updates:
+        ids = [user_id for _, user_id in plan.updates]
+        people = {u.id: u for u in (await session.execute(select(User).where(User.id.in_(ids)))).scalars()}
+        placements = {
+            s.user_id: s for s in (await session.execute(select(Student).where(Student.user_id.in_(ids)))).scalars()
+        }
+        for row, user_id in plan.updates:
+            people[user_id].name = row.name
+            if user_id in placements:
+                placements[user_id].section_id = section_of(row)
+            else:
+                session.add(Student(user_id=user_id, section_id=section_of(row)))
+    await session.flush()
+    return ImportResult(
+        created=len(plan.creates),
+        updated=len(plan.updates),
+        levels_created=len(plan.new_levels),
+        sections_created=len(plan.new_sections),
+    )

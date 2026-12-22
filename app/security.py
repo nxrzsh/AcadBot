@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from passlib.hash import bcrypt as _bcrypt
 
 from app.config import settings
 
@@ -21,6 +22,15 @@ def validate_password(plain: str) -> None:
 
 def hash_password(plain: str) -> str:
     return pwd_context.hash(plain)
+
+
+# Temporary passwords given out by the student import. Thousands are hashed in one request, and
+# each student must replace theirs at first login, so a lower bcrypt cost is the right trade.
+TEMPORARY_PASSWORD_ROUNDS = 10
+
+
+def hash_temporary_password(plain: str) -> str:
+    return _bcrypt.using(rounds=TEMPORARY_PASSWORD_ROUNDS).hash(plain)
 
 
 def verify_password(plain: str, hashed: str) -> bool:

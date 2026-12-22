@@ -63,9 +63,11 @@ async def client(session):
 @pytest.fixture(scope="session", autouse=True)
 def _fast_bcrypt():
     """bcrypt at production cost makes the suite slow; tests do not need the cost."""
+    import app.security
     from app.security import pwd_context
 
     pwd_context.update(bcrypt__rounds=4)
+    app.security.TEMPORARY_PASSWORD_ROUNDS = 4
 
 
 @pytest.fixture(autouse=True)
