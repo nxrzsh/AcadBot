@@ -1,0 +1,10 @@
+.git
+.github
+.venv
+.superpowers
+__pycache__
+*.pyc
+tests
+.env
+chroma_db
+.DS_Store
