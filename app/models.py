@@ -12,6 +12,7 @@ from sqlalchemy import (
     LargeBinary,
     SmallInteger,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -110,3 +111,70 @@ class AISettings(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class Level(Base):
+    """A class, semester or whatever the institute calls its teaching levels."""
+
+    __tablename__ = "levels"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 1 AND 100", name="levels_name_length"),
+        Index("levels_name_lower_key", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(Text)
+
+
+class Section(Base):
+    __tablename__ = "sections"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 1 AND 100", name="sections_name_length"),
+        Index("sections_level_name_lower_key", "level_id", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    level_id: Mapped[int] = mapped_column(Integer, ForeignKey("levels.id", ondelete="RESTRICT"))
+    name: Mapped[str] = mapped_column(Text)
+
+
+class Subject(Base):
+    __tablename__ = "subjects"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 1 AND 100", name="subjects_name_length"),
+        CheckConstraint(
+            "code IS NULL OR char_length(code) BETWEEN 1 AND 20", name="subjects_code_length"
+        ),
+        Index("subjects_name_lower_key", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(Text)
+    code: Mapped[str | None] = mapped_column(Text)
+
+
+class Student(Base):
+    """Extra data for users with the student role: the one section they belong to."""
+
+    __tablename__ = "students"
+    __table_args__ = (Index("students_section_id_idx", "section_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    section_id: Mapped[int] = mapped_column(Integer, ForeignKey("sections.id", ondelete="RESTRICT"))
+
+
+class Assignment(Base):
+    """A staff member teaches a subject in a section. Their scope is the sections they appear in."""
+
+    __tablename__ = "assignments"
+    __table_args__ = (
+        UniqueConstraint("staff_id", "section_id", "subject_id", name="assignments_unique"),
+        Index("assignments_section_id_idx", "section_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    staff_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    section_id: Mapped[int] = mapped_column(Integer, ForeignKey("sections.id", ondelete="RESTRICT"))
+    subject_id: Mapped[int] = mapped_column(Integer, ForeignKey("subjects.id", ondelete="RESTRICT"))
