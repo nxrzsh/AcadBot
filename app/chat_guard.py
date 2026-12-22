@@ -47,6 +47,9 @@ class ChatGuard:
     def end(self, user_id: int) -> None:
         self._in_flight.discard(user_id)
 
+    def is_busy(self, user_id: int) -> bool:
+        return user_id in self._in_flight
+
     def tracked(self) -> int:
         return len(self._sent)
 
