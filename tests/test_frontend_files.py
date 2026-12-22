@@ -56,14 +56,20 @@ def test_every_file_the_page_and_scripts_refer_to_exists():
 
 
 def test_fonts_are_bundled_with_their_licences():
-    for font, licence in (("PixelifySans.ttf", "OFL-PixelifySans.txt"), ("PressStart2P-Regular.ttf", "OFL-PressStart2P.txt")):
+    fonts = (
+        ("PixelifySans.ttf", "OFL-PixelifySans.txt"),
+        ("PressStart2P-Regular.ttf", "OFL-PressStart2P.txt"),
+        ("AtkinsonHyperlegible-Regular.ttf", "OFL-AtkinsonHyperlegible.txt"),
+        ("AtkinsonHyperlegible-Bold.ttf", "OFL-AtkinsonHyperlegible.txt"),
+    )
+    for font, licence in fonts:
         assert (FRONTEND / "fonts" / font).stat().st_size > 10_000
         assert "SIL Open Font License" in read(FRONTEND / "fonts" / licence)
 
 
 def test_the_page_declares_language_viewport_and_title():
     html = read(FRONTEND / "index.html")
-    assert '<html lang="en">' in html and 'name="viewport"' in html and "<title>" in html
+    assert '<html lang="en"' in html and 'name="viewport"' in html and "<title>" in html
     assert 'type="module"' in html and "<noscript>" in html
 
 

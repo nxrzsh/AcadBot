@@ -1,5 +1,6 @@
 import { ApiError, createApi } from "./api.js";
 import { decide } from "./access.js";
+import { fontFor } from "./font.js";
 import { matchRoute, navigate, parseHash, startRouter } from "./router.js";
 import { createSession } from "./session.js";
 import { buildShell } from "./shell.js";
@@ -52,6 +53,10 @@ async function loadUser() {
     }
     throw error;
   }
+}
+
+function applyFont() {
+  document.documentElement.dataset.font = fontFor({ institute: state.institute, user: state.user });
 }
 
 function applyInstitute(institute) {
@@ -118,6 +123,7 @@ async function start() {
     return;
   }
   applyInstitute(state.institute);
+  applyFont();
   state.shell = buildShell({ institute: state.institute, user: state.user, onSignOut: signOut });
   render(app, state.shell.root);
   if (!routing) {
