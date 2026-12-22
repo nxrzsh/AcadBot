@@ -154,3 +154,19 @@ async def test_only_the_first_200_errors_are_listed(client, school):
     text = HEADER + "".join(f"X{i},10,9\n" for i in range(250))
     body = (await preview(client, school["teacher"], school, text)).json()
     assert body["error_count"] == 250 and len(body["errors"]) == 200
+
+
+async def test_pdf_files_work_end_to_end(client, school):
+    from fpdf import FPDF
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=10)
+    with pdf.table(col_widths=(1, 1.4, 1.4)) as table:
+        for values in (["Roll No", "Total Classes", "Classes Attended"], ["S1", "40", "32"], ["S2", "40", "40"]):
+            row = table.row()
+            for value in values:
+                row.cell(value)
+    response = await preview(client, school["teacher"], school, bytes(pdf.output()))
+    assert response.status_code == 200
+    assert response.json()["format"] == "pdf" and response.json()["accepted"] == 2

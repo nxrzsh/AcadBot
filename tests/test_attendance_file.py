@@ -110,3 +110,9 @@ def test_row_limit():
     assert parse(header + ok).total_rows == MAX_ROWS
     with pytest.raises(AttendanceFileError, match="5,000"):
         parse(header + ok + "S99999,10,9\n")
+
+
+def test_a_header_repeated_in_the_middle_of_the_file_is_not_a_student():
+    parsed = parse("Roll No,Total Classes,Classes Attended\nS1,40,32\nRoll No,Total Classes,Classes Attended\nS2,40,40\n")
+    assert pairs(parsed) == [("S1", 40, 32), ("S2", 40, 40)]
+    assert parsed.errors == [] and parsed.total_rows == 2
