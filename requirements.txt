@@ -8,6 +8,10 @@ SQLAlchemy[asyncio]==2.1.10
 asyncpg==0.32.0
 alembic==1.20.1
 httpx==0.29.0
+# The official AI provider SDKs. Both are built on httpx2 (not httpx), which the app also imports.
+anthropic==2.25.0
+openai==3.76.1
+httpx2==2.18.1
 python-multipart==0.0.37
 openpyxl==3.1.5
 defusedxml==0.7.1

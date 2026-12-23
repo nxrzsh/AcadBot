@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-import httpx
+import httpx2
 
 from app.llm.anthropic import AnthropicProvider
 from app.llm.base import LLMProvider
@@ -33,7 +33,7 @@ PROVIDERS: dict[str, ProviderSpec] = {
             ("gemini-2.0-flash", "gemini-1.5-pro"),
         ),
         ProviderSpec(
-            "anthropic", "Anthropic (Claude)", "anthropic", "https://api.anthropic.com/v1",
+            "anthropic", "Anthropic (Claude)", "anthropic", "https://api.anthropic.com",
             ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
         ),
         ProviderSpec(
@@ -49,11 +49,11 @@ PROVIDERS: dict[str, ProviderSpec] = {
 
 
 def build_provider(
-    name: str, api_key: str, model: str, client: httpx.AsyncClient | None = None
+    name: str, api_key: str, model: str, client: httpx2.AsyncClient | None = None
 ) -> LLMProvider:
     spec = PROVIDERS.get(name)
     if spec is None:
         raise ValueError(f"Unknown AI provider: {name!r}")
     if spec.kind == "anthropic":
-        return AnthropicProvider(api_key, model, client=client)
+        return AnthropicProvider(api_key, model, client=client, base_url=spec.base_url)
     return OpenAICompatProvider(spec.base_url, api_key, model, client=client, token_param=spec.token_param)
