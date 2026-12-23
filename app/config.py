@@ -65,7 +65,10 @@ class Settings(BaseSettings):
 
     # A student's question this similar (0 to 1) to a stored suggested question gets the stored
     # answer without a call to the AI provider. Higher is stricter; above 1 turns reuse off.
-    SUGGESTION_REUSE_MIN_SIMILARITY: float = 0.9
+    # 0.95 means "the same question, worded the same way" (clicking a suggestion). Measured with
+    # the real search model: "when does the bus leave" and "when does the bus return" score 0.94,
+    # more than many true rewordings (0.68 to 0.93), so a lower value would give wrong answers.
+    SUGGESTION_REUSE_MIN_SIMILARITY: float = 0.95
 
     @field_validator("JWT_SECRET")
     @classmethod
