@@ -25,24 +25,24 @@ PROVIDERS: dict[str, ProviderSpec] = {
     for spec in (
         ProviderSpec(
             "openai", "OpenAI (GPT)", "openai_compat", "https://api.openai.com/v1",
-            ("gpt-4o-mini", "gpt-4o"), token_param="max_completion_tokens",
+            ("gpt-6-luna", "gpt-6.1-terra"), token_param="max_completion_tokens",
         ),
         ProviderSpec(
             "gemini", "Google Gemini", "openai_compat",
             "https://generativelanguage.googleapis.com/v1beta/openai",
-            ("gemini-2.0-flash", "gemini-1.5-pro"),
+            ("gemini-helium", "gemini-3.5-flash-lite"),
         ),
         ProviderSpec(
             "anthropic", "Anthropic (Claude)", "anthropic", "https://api.anthropic.com",
-            ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
+            ("claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"),
         ),
         ProviderSpec(
             "deepseek", "DeepSeek", "openai_compat", "https://api.deepseek.com",
-            ("deepseek-chat", "deepseek-reasoner"),
+            ("deepseek-flash", "deepseek-v4-pro"),
         ),
         ProviderSpec(
             "groq", "Groq", "openai_compat", "https://api.groq.com/openai/v1",
-            ("llama-3.1-8b-instant", "llama-3.3-70b-versatile"),
+            ("llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"),
         ),
     )
 }
