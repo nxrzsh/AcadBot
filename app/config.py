@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # institute's cost). 0 turns it off; more than 4 counts as 4.
     SUGGESTIONS_PER_DOCUMENT: int = 4
 
+    # A student's question this similar (0 to 1) to a stored suggested question gets the stored
+    # answer without a call to the AI provider. Higher is stricter; above 1 turns reuse off.
+    SUGGESTION_REUSE_MIN_SIMILARITY: float = 0.9
+
     @field_validator("JWT_SECRET")
     @classmethod
     def _jwt_secret_must_be_strong(cls, value: str) -> str:
