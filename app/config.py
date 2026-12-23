@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     RAG_MIN_SIMILARITY: float = 0.6
     RAG_TOP_PASSAGES: int = 5
 
+    # Suggested questions: once a document has been read, the AI provider writes up to this many
+    # questions the document can answer, with the answers (one provider call per document, at the
+    # institute's cost). 0 turns it off; more than 4 counts as 4.
+    SUGGESTIONS_PER_DOCUMENT: int = 4
+
     @field_validator("JWT_SECRET")
     @classmethod
     def _jwt_secret_must_be_strong(cls, value: str) -> str:
