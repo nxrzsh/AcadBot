@@ -25,7 +25,7 @@ from app.llm.base import LLMProvider, ProviderError
 from app.models import MAX_MESSAGE_CHARS, Institute, Role, User
 from app.rag.answer import Source, check_reply
 from app.rag.retrieve import Passage, find_passages
-from app.rag.reuse import StoredAnswer, find_stored_answer
+from app.rag.reuse import StoredAnswer, find_stored_answer, offered_questions
 from app.rag.unanswered import record_unanswered
 from app.routers.ai_settings import get_active_provider
 from app.section_view import load_section_view
@@ -196,6 +196,26 @@ async def _find_passages(session: AsyncSession, question: str, section, history:
     except Exception:
         logger.warning("Document search failed; answering without documents", exc_info=True)
         return []
+
+
+class SuggestionsOut(BaseModel):
+    questions: list[str]
+
+
+@router.get("/suggestions", response_model=SuggestionsOut)
+async def suggested_questions(
+    user: User = Depends(student_only), session: AsyncSession = Depends(get_session)
+) -> SuggestionsOut:
+    """Questions the student's documents can answer, to show as things to ask. Never an error: a
+    failed look-up just means there is nothing to suggest."""
+    try:
+        section = await load_section_view(session, user.id)
+        async with session.begin_nested():
+            questions = await offered_questions(session, section_id=section.section.id if section else None)
+    except Exception:
+        logger.warning("Looking for suggested questions failed", exc_info=True)
+        questions = []
+    return SuggestionsOut(questions=questions)
 
 
 @router.get("/history", response_model=HistoryOut)
