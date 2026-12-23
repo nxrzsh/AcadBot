@@ -25,6 +25,7 @@ from app.llm.base import LLMProvider, ProviderError
 from app.models import MAX_MESSAGE_CHARS, Institute, Role, User
 from app.rag.answer import Source, check_reply
 from app.rag.retrieve import Passage, find_passages
+from app.rag.reuse import StoredAnswer, find_stored_answer
 from app.rag.unanswered import record_unanswered
 from app.routers.ai_settings import get_active_provider
 from app.section_view import load_section_view
@@ -123,6 +124,15 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
     if institute is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="not_configured")
     section = await load_section_view(session, user_id)
+    stored = await _stored_answer(session, question, section)
+    if stored is not None:
+        # Same or close to a question a document was already asked about: no provider call needed.
+        question_seq = await chat_store.append_message(session, user_id, "user", question)
+        reply_seq = await chat_store.append_message(session, user_id, "assistant", stored.answer, sources=stored.sources)
+        await session.commit()
+        return ChatOut(
+            reply=stored.answer, question_seq=question_seq, reply_seq=reply_seq, sources=[Source(**s) for s in stored.sources]
+        )
     attendance = await load_attendance_view(session, user_id)
     summary, summarized_upto, history = await chat_store.load_context(session, user_id)
     passages = await _find_passages(session, question, section, history)
@@ -161,6 +171,17 @@ async def _answer(question: str, user_id: int, session: AsyncSession, provider: 
         await record_unanswered(session, section.section.id if section else None, question)
     await session.commit()
     return ChatOut(reply=reply, question_seq=question_seq, reply_seq=reply_seq, sources=checked.sources)
+
+
+async def _stored_answer(session: AsyncSession, question: str, section) -> StoredAnswer | None:
+    """A stored answer for this question, if there is one. A failed look-up only means the
+    provider is asked as usual."""
+    try:
+        async with session.begin_nested():  # a savepoint: a failed look-up undoes only itself
+            return await find_stored_answer(session, question=question, section_id=section.section.id if section else None)
+    except Exception:
+        logger.warning("Looking for a stored answer failed; asking the AI provider", exc_info=True)
+        return None
 
 
 async def _find_passages(session: AsyncSession, question: str, section, history: list[dict]) -> list[Passage]:
