@@ -194,7 +194,8 @@ async def suggest_for_document(document_id: int, provider: LLMProvider | None = 
         if not kept:
             return 0
         embedder = get_embedder()
-        vectors = await asyncio.to_thread(embedder.embed_documents, [c.question for c in kept])
+        # As queries, because a student's question is compared with these as a query (app.rag.reuse).
+        vectors = await asyncio.to_thread(lambda: [embedder.embed_query(c.question) for c in kept])
         await session.execute(delete(SuggestedQuestion).where(SuggestedQuestion.document_id == document_id))
         session.add_all(
             SuggestedQuestion(
