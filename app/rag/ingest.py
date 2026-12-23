@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, select, text
 
 from app.db import SessionLocal
-from app.models import Chunk, Document, User
+from app.models import Chunk, Document, SuggestedQuestion, User
 from app.rag.chunk import chunk_pages
 from app.rag.embedder import get_embedder
 from app.rag.extract import ExtractionError, extract_pages
@@ -41,6 +41,7 @@ async def remove_document(session, document: Document, *, by: User | None, reaso
     document.content = None
     document.chunk_count = 0
     await session.execute(delete(Chunk).where(Chunk.document_id == document.id))
+    await session.execute(delete(SuggestedQuestion).where(SuggestedQuestion.document_id == document.id))
 
 
 async def ingest_document(document_id: int) -> None:
