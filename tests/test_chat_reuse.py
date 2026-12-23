@@ -48,7 +48,7 @@ async def world(session):
         doc = await make_document(session, teacher, text.encode(), f"{key}.txt", **kw)
         await ingest_document(doc.id)
         docs[key] = doc.id
-    return dict(pupil=pupil, other=other, unplaced=unplaced, docs=docs)
+    return dict(pupil=pupil, other=other, unplaced=unplaced, teacher=teacher, docs=docs)
 
 
 async def store(session, document_id, question=STORED_Q, answer=STORED_A, *, title="Library rules", ordinal=0, model=None):
@@ -179,3 +179,48 @@ async def test_a_reused_answer_is_not_logged_as_an_unanswered_question(client, s
     await store(session, world["docs"]["library"])
     await ask(client, world["pupil"], STORED_Q)
     assert (await session.execute(select(UnansweredQuestion))).first() is None
+
+
+# ---- the questions offered to a student ------------------------------------------------------
+
+
+def offered(client, user):
+    return client.get("/api/chat/suggestions", headers=auth(user))
+
+
+async def three(session, document_id, prefix, title):
+    for i in range(3):
+        await store(session, document_id, f"{prefix} question {i}?", f"{prefix} answer {i}. [1]", title=title, ordinal=i)
+
+
+async def test_a_student_is_offered_questions_only_from_documents_they_can_see(client, session, world):
+    await store(session, world["docs"]["library"], "When is the library open?")
+    await store(session, world["docs"]["trip"], "When is the museum trip?", title="Class A trip")
+    await store(session, world["docs"]["secret"], "When is the chemistry test?", title="Class B secret")
+    assert (await offered(client, world["pupil"])).json() == {"questions": ["When is the museum trip?", "When is the library open?"]}
+    assert (await offered(client, world["other"])).json() == {"questions": ["When is the chemistry test?", "When is the library open?"]}
+    assert (await offered(client, world["unplaced"])).json() == {"questions": ["When is the library open?"]}
+
+
+async def test_at_most_four_and_one_from_each_document_before_a_second_from_any(client, session, world):
+    await three(session, world["docs"]["library"], "Library", "Library rules")
+    await three(session, world["docs"]["trip"], "Trip", "Class A trip")
+    questions = (await offered(client, world["pupil"])).json()["questions"]
+    assert questions == ["Trip question 0?", "Library question 0?", "Trip question 1?", "Library question 1?"]
+
+
+async def test_a_removed_documents_questions_are_not_offered(client, session, world):
+    await store(session, world["docs"]["library"])
+    document = await session.get(Document, world["docs"]["library"])
+    document.removed_at, document.removed_reason = datetime.now(timezone.utc), "removed"
+    await session.commit()
+    assert (await offered(client, world["pupil"])).json() == {"questions": []}
+
+
+async def test_no_stored_questions_means_an_empty_list(client, world):
+    assert (await offered(client, world["pupil"])).json() == {"questions": []}
+
+
+async def test_only_students_are_offered_questions(client, world):
+    assert (await offered(client, world["teacher"])).status_code == 403
+    assert (await client.get("/api/chat/suggestions")).status_code == 401
