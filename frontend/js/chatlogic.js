@@ -23,6 +23,19 @@ export function firstName(name) {
   return (name || "").trim().split(/\s+/)[0] || "there";
 }
 
+export const MAX_CHIPS = 4;
+
+// What to offer in an empty chat: questions the student's documents can answer first, then the
+// usual ones, no repeats, four at most. Anything that is not a non-blank string is ignored.
+export function suggestionChips(fromDocuments, usual) {
+  const chips = [];
+  for (const text of [...(fromDocuments || []), ...usual]) {
+    if (typeof text !== "string" || !text.trim() || chips.includes(text)) continue;
+    chips.push(text);
+  }
+  return chips.slice(0, MAX_CHIPS);
+}
+
 export function canSend(text, busy) {
   const trimmed = text.trim();
   return !busy && trimmed.length > 0 && trimmed.length <= MAX_QUESTION;
