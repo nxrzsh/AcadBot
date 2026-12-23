@@ -44,6 +44,18 @@ Optional:
 
 `docker compose down -v` deletes the volume and therefore all your data. Do not use `-v` unless you mean it.
 
+## Check that your AI provider follows the rules
+
+**Test the connection** in the console only proves that the key and model name are accepted. Whether a model obeys the bot's rules (cite the passages it used, begin with the marker when it cannot answer, ignore instructions hidden inside a document) differs from model to model, and the only way to know is to ask it. From a copy of the source code, with `pip install -r requirements.txt` done:
+
+```
+LLM_API_KEY=your-key python -m evaluation.provider_check groq llama-3.3-70b-versatile
+```
+
+It sends five short requests, through the same prompt chat uses, with invented documents, and prints PASS or FAIL for each. The key is read from the environment and never printed. It needs no database and no `.env`. It is not part of the Docker image.
+
+A provider's free tier is a good way to try this, but free tiers often let the provider use what you send to improve its products. Try with invented questions; read the provider's terms before real students use a free key.
+
 ## HTTPS on your own domain
 
 Students sign in with passwords, so use HTTPS on anything reachable from the internet.
