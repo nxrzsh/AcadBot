@@ -39,6 +39,18 @@ def _model_free_embeddings():
     set_embedder(None)
 
 
+@pytest.fixture(autouse=True)
+def _no_provider_when_documents_are_read(monkeypatch):
+    """Reading a document asks the AI provider for suggested questions. In tests it never finds
+    one, even if a key is set in the environment; a test that wants one installs its own."""
+    from app.rag import suggest
+
+    async def none():
+        return None
+
+    monkeypatch.setattr(suggest, "_current_provider", none)
+
+
 @pytest.fixture(scope="session")
 def migrated_db():
     """Rebuild the test schema from the migrations, once per run."""

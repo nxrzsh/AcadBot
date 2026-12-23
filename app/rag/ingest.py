@@ -22,6 +22,7 @@ from app.models import Chunk, Document, SuggestedQuestion, User
 from app.rag.chunk import chunk_pages
 from app.rag.embedder import get_embedder
 from app.rag.extract import ExtractionError, extract_pages
+from app.rag.suggest import suggest_for_document
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +52,15 @@ async def ingest_document(document_id: int) -> None:
         except Exception:
             log.exception("Reading document %s failed", document_id)
             await _fail(document_id, GENERIC_FAILURE)
+    await _suggest(document_id)  # after the slot is free: it waits for the AI provider
+
+
+async def _suggest(document_id: int) -> None:
+    """Suggested questions are a bonus: whatever goes wrong, the document stays searchable."""
+    try:
+        await suggest_for_document(document_id)
+    except Exception:
+        log.exception("Suggested questions for document %s failed", document_id)
 
 
 async def ingest_unfinished() -> int:
