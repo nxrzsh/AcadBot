@@ -1,5 +1,5 @@
 // The student's home: a chat with the assistant, and beside it their class and attendance.
-import { canSend, chatErrorText, firstName, MAX_QUESTION, mergeOlder } from "../chatlogic.js";
+import { canSend, chatErrorText, firstName, MAX_QUESTION, mergeOlder, suggestionChips } from "../chatlogic.js";
 import { attendanceStatus, barBlocks, dateTime, percent, plural, shortDate } from "../format.js";
 import { sourceLines } from "../documents.js";
 import { pixelBot } from "../pixelbot.js";
@@ -100,12 +100,23 @@ function sidePanel(institute, section, attendance) {
   return h("aside", { class: "side", "aria-label": "Your class and attendance" }, classCard, attendanceCard);
 }
 
+// Questions the student's documents can answer. A bonus: if it cannot be loaded, the usual chips stay.
+async function documentQuestions(api) {
+  try {
+    return (await api.get("/api/chat/suggestions")).questions;
+  } catch {
+    return [];
+  }
+}
+
 export async function show({ api, institute, user, main, toast }) {
-  const [section, attendance, history] = await Promise.all([
+  const [section, attendance, history, fromDocuments] = await Promise.all([
     orNull(api.get("/api/me/section")),
     api.get("/api/me/attendance"),
     api.get("/api/chat/history", { query: { limit: PAGE } }),
+    documentQuestions(api),
   ]);
+  const chips = suggestionChips(fromDocuments, SUGGESTIONS);
 
   let shown = history.messages;
   let hasMore = history.has_more;
@@ -132,7 +143,7 @@ export async function show({ api, institute, user, main, toast }) {
     log.replaceChildren(...nodes);
     render(
       suggestions,
-      ...(shown.length === 0 ? SUGGESTIONS.map((text) => button(text, { variant: "quiet", small: true, onclick: () => ask(text) })) : []),
+      ...(shown.length === 0 ? chips.map((text) => button(text, { variant: "quiet", small: true, onclick: () => ask(text) })) : []),
     );
     scrollToEnd();
   }

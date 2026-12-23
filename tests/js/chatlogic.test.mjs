@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { ApiError } from "../../frontend/js/api.js";
-import { chatErrorText, firstName, mergeOlder, canSend } from "../../frontend/js/chatlogic.js";
+import { chatErrorText, firstName, mergeOlder, canSend, suggestionChips } from "../../frontend/js/chatlogic.js";
 
 const msg = (seq) => ({ seq, role: seq % 2 ? "user" : "assistant", content: `m${seq}` });
 
@@ -48,4 +48,18 @@ test("a question can be sent only when it has content, fits, and nothing is in f
   assert.equal(canSend("hello", true), false);
   assert.equal(canSend("x".repeat(2000), false), true);
   assert.equal(canSend("x".repeat(2001), false), false);
+});
+
+test("suggestion chips: the documents' questions come first and the usual ones fill the rest, four at most", () => {
+  const usual = ["How is my attendance?", "Who teaches me?", "How many classes can I miss?"];
+  assert.deepEqual(suggestionChips([], usual), usual);
+  assert.deepEqual(suggestionChips(["When is the trip?", "Library hours?"], usual), ["When is the trip?", "Library hours?", "How is my attendance?", "Who teaches me?"]);
+  assert.equal(suggestionChips(["a?", "b?", "c?", "d?", "e?"], usual).length, 4);
+  assert.deepEqual(suggestionChips(["a?", "b?", "c?", "d?"], usual), ["a?", "b?", "c?", "d?"]);
+});
+
+test("suggestion chips: a repeated question appears once, and blanks or non-text are ignored", () => {
+  const usual = ["How is my attendance?"];
+  assert.deepEqual(suggestionChips(["How is my attendance?", "  ", null, 5, "Library hours?"], usual), ["How is my attendance?", "Library hours?"]);
+  assert.deepEqual(suggestionChips(undefined, usual), usual);
 });
