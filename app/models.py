@@ -386,6 +386,36 @@ class Chunk(Base):
     tsv = mapped_column(TSVECTOR, Computed("to_tsvector('english', text)", persisted=True))
 
 
+class SuggestedQuestion(Base):
+    """A question a document can answer, with the answer written from that document.
+
+    Made once when a document is read. The question is shown to students as something to ask, and
+    a student's own question that is close enough to it gets the stored answer back without
+    another call to the AI provider. The answer cites passages as [n]; sources says what each n is.
+    Nothing here comes from or says anything about a student.
+    """
+
+    __tablename__ = "suggested_questions"
+    __table_args__ = (
+        UniqueConstraint("document_id", "ordinal", name="suggested_questions_position_key"),
+        CheckConstraint("ordinal >= 0", name="suggested_questions_ordinal_valid"),
+        CheckConstraint("char_length(question) BETWEEN 1 AND 300", name="suggested_questions_question_length"),
+        CheckConstraint("char_length(answer) BETWEEN 1 AND 2000", name="suggested_questions_answer_length"),
+        CheckConstraint("char_length(embedding_model) >= 1", name="suggested_questions_model_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("documents.id", ondelete="CASCADE"))
+    ordinal: Mapped[int] = mapped_column(Integer)
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str] = mapped_column(Text)
+    # What each [n] in the answer is, as [{"n", "title", "page"}], the same shape chat messages use.
+    sources: Mapped[list] = mapped_column(JSONB)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
+    embedding_model: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class UnansweredQuestion(Base):
     """A question the assistant could not answer, kept so staff can see what is missing.
 
