@@ -259,3 +259,25 @@ async def test_a_failure_while_writing_suggestions_never_fails_the_document(sess
     document_id = await read(session)
     document = await session.get(Document, document_id, populate_existing=True)
     assert document.status == "ready" and document.chunk_count > 0
+
+
+async def test_stored_questions_are_embedded_the_same_way_a_students_question_is(session, library):
+    from app.rag.embedder import HashingEmbedder, set_embedder
+
+    class Recording(HashingEmbedder):
+        def __init__(self):
+            self.as_documents, self.as_queries = [], []
+
+        def embed_documents(self, texts):
+            self.as_documents += texts
+            return super().embed_documents(texts)
+
+        def embed_query(self, text):
+            self.as_queries.append(text)
+            return super().embed_query(text)
+
+    recording = Recording()
+    set_embedder(recording)
+    await suggest_for_document(library, FakeProvider(replies=[reply((OPEN_Q, "Nine to six. [1]"))]))
+    assert OPEN_Q in recording.as_queries  # a student's question is embedded as a query, so is the stored one
+    assert OPEN_Q not in recording.as_documents
