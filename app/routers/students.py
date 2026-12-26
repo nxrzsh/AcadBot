@@ -82,7 +82,7 @@ async def delete_student(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such student")
     if confirm.strip().lower() != user.login_id.strip().lower():
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Type the student's ID in confirm to delete them. This cannot be undone.",
         )
     await session.delete(user)  # rows that belong to the student go with them (ON DELETE CASCADE)

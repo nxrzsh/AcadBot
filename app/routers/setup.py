@@ -69,7 +69,7 @@ async def run_setup(body: SetupIn, session: AsyncSession = Depends(get_session))
     term_label = body.term_label or default_term_label(body.institute_type)
     if term_label is None:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="term_label is required for an institute (for example 'class', 'semester' or 'batch').",
         )
     already = HTTPException(status.HTTP_409_CONFLICT, detail="already_configured")

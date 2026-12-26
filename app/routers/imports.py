@@ -47,7 +47,7 @@ async def plan_or_422(session: AsyncSession, data: bytes) -> ImportPlan:
     try:
         return await build_plan(session, data)
     except CsvFileError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from None
 
 
 @router.post("/preview", response_model=PreviewOut)
@@ -89,7 +89,7 @@ async def confirm_import(
     plan = await plan_or_422(session, data)
     if plan.errors:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"The file has {len(plan.errors)} row(s) with errors. Fix them and preview again.",
         )
     try:

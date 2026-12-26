@@ -146,7 +146,7 @@ async def update_user(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such user")
     if user.role == Role.student.value and "role" in changes:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A student's role cannot be changed here"
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A student's role cannot be changed here"
         )
 
     stays_active_admin = changes.get("role", user.role) == Role.admin.value and changes.get(

@@ -79,7 +79,7 @@ def check_as_of(as_of: date | None) -> date:
     if as_of is None:
         return today
     if as_of > today + FUTURE_SLACK:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The date cannot be in the future")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The date cannot be in the future")
     return as_of
 
 
@@ -90,7 +90,7 @@ async def build_plan(
     try:
         parsed = await asyncio.to_thread(parse_attendance, data)  # Excel parsing is CPU work
     except AttendanceFileError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from None
 
     plan = AttendancePlan(
         target=target, as_of=when, format=parsed.format, total_rows=parsed.total_rows,

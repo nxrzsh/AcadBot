@@ -95,7 +95,7 @@ async def create_assignment(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such staff member")
     if person.role != Role.staff.value or not person.is_active:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Only active staff accounts can be assigned to a section",
         )
     if await session.get(Section, body.section_id) is None:

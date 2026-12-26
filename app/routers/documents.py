@@ -104,11 +104,11 @@ async def upload_document(
     if institute is None:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="The institute is not set up yet")
     if scope == "institute" and (section_id is not None or subject_id is not None):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An institute-wide document has no section or subject")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="An institute-wide document has no section or subject")
     if scope == "section" and section_id is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Choose the section this document is for")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Choose the section this document is for")
     if title is not None and len(title.strip()) > MAX_TITLE:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"The title is longer than {MAX_TITLE} characters")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"The title is longer than {MAX_TITLE} characters")
     if not can_upload_to_scope(user, institute, scope):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail="Institute-wide uploads by teaching staff are switched off. Upload to your own section instead."
@@ -123,7 +123,7 @@ async def upload_document(
     try:
         file_format = detect_format(file_name, data)
     except ExtractionError as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
     stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name
     clean_title = " ".join("".join(ch for ch in (title or "") if ch.isprintable()).split()) or stem

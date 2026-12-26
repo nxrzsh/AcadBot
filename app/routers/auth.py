@@ -93,7 +93,7 @@ async def change_password(
     try:
         validate_password(body.new_password)
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc))
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
     user.token_version += 1  # signs this user out everywhere; they log in again with the new password
