@@ -12,6 +12,8 @@ from app.llm.base import LLMProvider, ProviderError
 from app.llm.registry import PROVIDERS, build_provider
 from app.models import AISettings, Role, User
 
+CONNECTION_TEST_TOKENS = 256
+
 router = APIRouter(prefix="/api/admin/ai", tags=["ai"])
 admin_only = require_roles(Role.admin)
 
@@ -115,8 +117,10 @@ async def test_connection(
     if provider is None:
         return {"ok": False, "error": "No AI provider is configured yet."}
     try:
+        # Room for a model that thinks before it answers: with a handful of tokens it spends them all
+        # thinking, the provider returns no text, and a working model is reported as broken.
         await provider.complete(
-            "Reply with the single word OK.", [{"role": "user", "content": "ping"}], max_tokens=8
+            "Reply with the single word OK.", [{"role": "user", "content": "ping"}], max_tokens=CONNECTION_TEST_TOKENS
         )
     except ProviderError as exc:
         return {"ok": False, "error": str(exc)}

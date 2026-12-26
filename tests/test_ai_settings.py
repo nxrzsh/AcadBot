@@ -130,7 +130,9 @@ async def test_test_endpoint_ok(client, admin, fake_provider):
     response = await client.post("/api/admin/ai/test", headers=auth(admin))
     assert response.json() == {"ok": True}
     assert len(fake_provider.calls) == 1
-    assert fake_provider.calls[0][2] <= 16  # a tiny request
+    # Short, but with room for a model that thinks first: if it spends its whole answer length
+    # thinking, the test reports a working model as broken and the admin cannot raise the limit.
+    assert 128 <= fake_provider.calls[0][2] <= 512
 
 
 async def test_test_endpoint_failure_reports_the_reason_without_the_key(client, admin, fake_provider):

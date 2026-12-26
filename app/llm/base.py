@@ -55,5 +55,5 @@ def no_text() -> ProviderError:
 def cut_off() -> ProviderError:
     return ProviderError(
         "The AI model used up its answer length before writing any text. "
-        "A model that thinks first may have spent it all thinking: pick a model that does not, or raise the limit."
+        "A model that thinks first may have spent it all thinking: choose a model that answers without a long thinking step."
     )
