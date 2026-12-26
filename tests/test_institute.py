@@ -38,6 +38,7 @@ async def test_public_profile_has_no_admin_fields(client, world):
         "has_logo": False,
         "staff_font": "plain",
         "student_font": "pixel",
+        "staff_signup_enabled": False,  # public on purpose: the sign-in page decides from it whether to offer sign-up
     }
 
 

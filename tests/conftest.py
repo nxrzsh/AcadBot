@@ -67,7 +67,7 @@ async def session(migrated_db):
     async with engine.begin() as conn:
         await conn.execute(
             text(
-                "TRUNCATE ai_settings, users, institute, levels, sections, subjects "
+                "TRUNCATE ai_settings, users, institute, levels, sections, subjects, staff_signups "
                 "RESTART IDENTITY CASCADE"
             )
         )
