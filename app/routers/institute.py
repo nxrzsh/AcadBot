@@ -24,6 +24,7 @@ class PublicInstitute(BaseModel):
     has_logo: bool
     staff_font: str
     student_font: str
+    staff_signup_enabled: bool  # the sign-in page shows "request a staff account" only when this is true
 
 
 class AdminInstitute(PublicInstitute):
@@ -38,6 +39,7 @@ class InstitutePatch(BaseModel):
     term_label: TermLabel | None = None
     attendance_threshold: int | None = Field(default=None, ge=0, le=100)
     staff_can_upload_institute_docs: bool | None = None
+    staff_signup_enabled: bool | None = None
     info_text: InfoText | None = None
     staff_font: Font | None = None
     student_font: Font | None = None
@@ -65,6 +67,7 @@ def _admin_view(institute: Institute) -> AdminInstitute:
         has_logo=institute.logo_bytes is not None,
         staff_font=institute.staff_font,
         student_font=institute.student_font,
+        staff_signup_enabled=institute.staff_signup_enabled,
         attendance_threshold=institute.attendance_threshold,
         staff_can_upload_institute_docs=institute.staff_can_upload_institute_docs,
         info_text=institute.info_text,
@@ -81,6 +84,7 @@ async def public_profile(session: AsyncSession = Depends(get_session)) -> Public
         has_logo=institute.logo_bytes is not None,
         staff_font=institute.staff_font,
         student_font=institute.student_font,
+        staff_signup_enabled=institute.staff_signup_enabled,
     )
 
 

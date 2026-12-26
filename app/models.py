@@ -76,6 +76,8 @@ class Institute(Base):
     staff_can_upload_institute_docs: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=text("true")
     )
+    # Whether the sign-in page offers "request a staff account". Off until the admin turns it on.
+    staff_signup_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     # What the admin wants the bot to be able to tell students: rules, timings, contacts.
     info_text: Mapped[str] = mapped_column(Text, default="", server_default="")
     # The look of the web frontend for each side: "plain" is an easy-to-read font, "pixel" the retro one.
@@ -443,3 +445,23 @@ class UnansweredQuestion(Base):
     section_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("sections.id", ondelete="SET NULL"))
     question: Mapped[str] = mapped_column(Text)
     times_asked: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class StaffSignup(Base):
+    """A request for a staff account, waiting for the admin. It is not a user: no one can sign in
+    with it, and it becomes one only when the admin approves it (the row is then deleted)."""
+
+    __tablename__ = "staff_signups"
+    __table_args__ = (
+        CheckConstraint("char_length(login_id) BETWEEN 1 AND 100", name="staff_signups_login_id_length"),
+        CheckConstraint("char_length(name) BETWEEN 1 AND 200", name="staff_signups_name_length"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 60", name="staff_signups_title_length"),
+        Index("staff_signups_login_id_lower_key", text("lower(login_id)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    login_id: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text)  # chosen by the person; hashed like any password
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
