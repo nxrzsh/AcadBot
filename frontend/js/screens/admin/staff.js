@@ -1,6 +1,6 @@
 // Staff and administrator accounts, and which section and subject each teacher is assigned to.
-import { button, card, confirmDialog, field, form, formDialog, h, render } from "../../ui.js";
-import { dateTime } from "../../format.js";
+import { button, card, checkbox, confirmDialog, field, form, formDialog, h, render } from "../../ui.js";
+import { assignmentSummary, dateTime } from "../../format.js";
 import { required, tempPasswordProblem } from "../../validate.js";
 import { newTempPassword, resetPasswordDialog, showHandover } from "./password_dialog.js";
 
@@ -10,6 +10,26 @@ const ROLES = [
 ];
 const ROLE_LABEL = { staff: "Teaching staff", admin: "Administrator" };
 
+
+// A list of tick boxes with a "select all or none" button. `chosen()` returns the ticked values.
+function tickList({ id, legend, items, onChange }) {
+  const boxes = items.map((item, index) => {
+    const box = checkbox({ label: item.label, id: `${id}-${index}` });
+    box.input.addEventListener("change", onChange);
+    return { value: item.value, ...box };
+  });
+  const toggleAll = button("Select all or none", {
+    variant: "quiet",
+    small: true,
+    onclick() {
+      const allOn = boxes.every((b) => b.input.checked);
+      for (const b of boxes) b.input.checked = !allOn;
+      onChange();
+    },
+  });
+  const el = h("fieldset", { class: "choices" }, h("legend", {}, legend), h("div", { class: "choice-list" }, boxes.map((b) => b.el)), boxes.length > 1 ? toggleAll : null);
+  return { el, chosen: () => boxes.filter((b) => b.input.checked).map((b) => b.value) };
+}
 
 export async function show({ api, content, toast, institute, user }) {
   const titles = (await api.get(`/api/titles?institute_type=${encodeURIComponent(institute.institute_type)}`)).titles;
@@ -112,15 +132,19 @@ export async function show({ api, content, toast, institute, user }) {
     const teachers = people.filter((p) => p.role === "staff" && p.is_active);
     const levelName = new Map(levels.map((l) => [l.id, l.name]));
     const staffSel = field({ id: "as-staff", label: "Teacher", options: [{ value: "", label: "Choose…" }, ...teachers.map((p) => ({ value: p.id, label: `${p.name} (${p.title || "staff"})` }))] });
-    const sectionSel = field({ id: "as-section", label: `${institute.term_label[0].toUpperCase()}${institute.term_label.slice(1)} and section`, options: [{ value: "", label: "Choose…" }, ...sections.map((s) => ({ value: s.id, label: `${levelName.get(s.level_id)}, section ${s.name}` }))] });
-    const subjectSel = field({ id: "as-subject", label: "Subject", options: [{ value: "", label: "Choose…" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))] });
+    const summary = h("p", { class: "muted", "aria-live": "polite" }, assignmentSummary(0, 0));
+    const refresh = () => summary.replaceChildren(assignmentSummary(sectionList.chosen().length, subjectList.chosen().length));
+    const sectionList = tickList({ id: "as-section", legend: `${institute.term_label[0].toUpperCase()}${institute.term_label.slice(1)} and section`, items: sections.map((s) => ({ value: s.id, label: `${levelName.get(s.level_id)}, section ${s.name}` })), onChange: refresh });
+    const subjectList = tickList({ id: "as-subject", legend: "Subject", items: subjects.map((s) => ({ value: s.id, label: s.name })), onChange: refresh });
     const addForm = form({
       submitLabel: "Assign",
-      children: [h("div", { class: "row" }, staffSel.el, sectionSel.el, subjectSel.el)],
+      children: [h("div", { class: "row" }, staffSel.el), h("div", { class: "row" }, sectionList.el, subjectList.el), summary],
       async onSubmit() {
-        if (!staffSel.input.value || !sectionSel.input.value || !subjectSel.input.value) throw new Error("Choose a teacher, a section and a subject.");
-        await api.post("/api/assignments", { staff_id: Number(staffSel.input.value), section_id: Number(sectionSel.input.value), subject_id: Number(subjectSel.input.value) });
-        toast("Assigned.");
+        const sectionIds = sectionList.chosen();
+        const subjectIds = subjectList.chosen();
+        if (!staffSel.input.value || !sectionIds.length || !subjectIds.length) throw new Error("Choose a teacher, at least one section and at least one subject.");
+        const result = await api.post("/api/assignments/bulk", { staff_id: Number(staffSel.input.value), section_ids: sectionIds, subject_ids: subjectIds });
+        toast(result.already_existed ? `Assigned ${result.created}. ${result.already_existed} already existed.` : `Assigned ${result.created}.`);
         await redraw();
       },
     });
