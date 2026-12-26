@@ -143,11 +143,11 @@ async def apply_plan(session: AsyncSession, plan: ImportPlan) -> ImportResult:
     def section_of(row: CsvRow) -> int:
         return section_ids[(row.level.lower(), row.section.lower())]
 
-    users = [_new_user(row, password_hash) for row, password_hash in zip(plan.creates, hashes)]
+    users = [_new_user(row, password_hash) for row, password_hash in zip(plan.creates, hashes, strict=True)]
     session.add_all(users)
     await session.flush()
     session.add_all(
-        Student(user_id=user.id, section_id=section_of(row)) for user, row in zip(users, plan.creates)
+        Student(user_id=user.id, section_id=section_of(row)) for user, row in zip(users, plan.creates, strict=True)
     )
 
     if plan.updates:
