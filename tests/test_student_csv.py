@@ -66,6 +66,13 @@ def test_empty_file_is_refused():
         parse(HEADER)
 
 
+@pytest.mark.parametrize("text", [",,,\n,,,\n", '""', '"\n"\n', ";;\n"])
+def test_a_file_with_only_blank_cells_is_refused_not_a_crash(text):
+    # An empty sheet saved as CSV looks like this. It used to end in an AssertionError (a 500).
+    with pytest.raises(CsvFileError, match="empty"):
+        parse(text)
+
+
 def test_too_many_rows_is_refused():
     body = "".join(f"S{i},N{i},C10,A,pw123456\n" for i in range(MAX_ROWS + 1))
     with pytest.raises(CsvFileError, match="5,000"):

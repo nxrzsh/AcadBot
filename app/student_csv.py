@@ -72,7 +72,8 @@ def parse_students_csv(data: bytes) -> ParsedCsv:
         if any(c.strip() for c in cells):
             header = cells
             break
-    assert header is not None  # the text has at least one non-blank line
+    if header is None:  # something is in the file, but every cell is blank (an empty sheet saved as CSV)
+        raise CsvFileError("The file is empty.")
     columns = {_header_key(name): index for index, name in enumerate(header)}
     missing = [c for c in REQUIRED_COLUMNS if c not in columns]
     if missing:
