@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,9 @@ router = APIRouter(prefix="/api/assignments", tags=["structure"])
 me_router = APIRouter(prefix="/api/me/assignments", tags=["structure"])
 admin_only = require_roles(Role.admin)
 staff_only = require_roles(Role.staff)
+
+# Most assignments one request may create (sections x subjects), so a slip cannot flood the table.
+MAX_BULK = 500
 
 
 class AssignmentIn(BaseModel):
@@ -111,6 +115,53 @@ async def create_assignment(
         raise HTTPException(status.HTTP_409_CONFLICT, detail="That assignment already exists")
     row = (await session.execute(_query().where(Assignment.id == assignment.id))).one()
     return _out(row)
+
+
+class BulkIn(BaseModel):
+    staff_id: int
+    section_ids: list[int] = Field(min_length=1)
+    subject_ids: list[int] = Field(min_length=1)
+
+
+class BulkOut(BaseModel):
+    created: int
+    already_existed: int
+
+
+@router.post("/bulk", status_code=status.HTTP_201_CREATED, response_model=BulkOut)
+async def create_assignments(
+    body: BulkIn, _: User = Depends(admin_only), session: AsyncSession = Depends(get_session)
+) -> BulkOut:
+    """One teacher, every chosen section with every chosen subject. All or nothing: an unknown id
+    refuses the whole request. Pairs that already exist are skipped and counted, not an error."""
+    section_ids, subject_ids = sorted(set(body.section_ids)), sorted(set(body.subject_ids))
+    wanted = len(section_ids) * len(subject_ids)
+    if wanted > MAX_BULK:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"That is {wanted} assignments at once; the most is {MAX_BULK}. Do it in smaller steps.",
+        )
+    person = await session.get(User, body.staff_id)
+    if person is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such staff member")
+    if person.role != Role.staff.value or not person.is_active:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Only active staff accounts can be assigned to a section",
+        )
+    found_sections = (await session.execute(select(Section.id).where(Section.id.in_(section_ids)))).scalars().all()
+    if len(found_sections) != len(section_ids):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such section")
+    found_subjects = (await session.execute(select(Subject.id).where(Subject.id.in_(subject_ids)))).scalars().all()
+    if len(found_subjects) != len(subject_ids):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such subject")
+    # ON CONFLICT DO NOTHING makes two requests at once safe: each pair is created exactly once.
+    insert = pg_insert(Assignment).values(
+        [{"staff_id": body.staff_id, "section_id": s, "subject_id": j} for s in section_ids for j in subject_ids]
+    )
+    created = (await session.execute(insert.on_conflict_do_nothing().returning(Assignment.id))).scalars().all()
+    await session.commit()
+    return BulkOut(created=len(created), already_existed=wanted - len(created))
 
 
 @router.delete("/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
