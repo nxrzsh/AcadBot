@@ -14,8 +14,8 @@ from app.middleware import BodySizeLimit, SecurityHeaders
 from app.models import AISettings
 from app.chat_guard import ChatGuard
 from app.rag.ingest import ingest_unfinished
-from app.ratelimit import LoginThrottle
-from app.routers import ai_settings, assignments, attendance, auth, chat, documents, imports, institute, levels, me, sections, setup, students, subjects, titles, unanswered, uploads, users
+from app.ratelimit import LoginThrottle, SignupThrottle
+from app.routers import ai_settings, assignments, attendance, auth, chat, documents, imports, institute, levels, me, sections, setup, staff_signup, students, subjects, titles, unanswered, uploads, users
 
 
 def make_login_throttle() -> LoginThrottle:
@@ -23,6 +23,13 @@ def make_login_throttle() -> LoginThrottle:
         window=settings.LOGIN_WINDOW_SECONDS,
         max_per_user=settings.LOGIN_MAX_FAILS_PER_USER,
         max_per_ip=settings.LOGIN_MAX_FAILS_PER_IP,
+    )
+
+
+def make_signup_throttle() -> SignupThrottle:
+    return SignupThrottle(
+        window=settings.STAFF_SIGNUP_WINDOW_SECONDS,
+        max_per_ip=settings.STAFF_SIGNUP_MAX_PER_IP_PER_HOUR,
     )
 
 
@@ -59,6 +66,7 @@ def create_app(
         title="AcadBot", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
     )
     app.state.login_throttle = make_login_throttle()
+    app.state.signup_throttle = make_signup_throttle()
     app.state.chat_guard = make_chat_guard()
 
     origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
@@ -77,7 +85,7 @@ def create_app(
     async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
-    for module in (auth, titles, setup, institute, users, ai_settings, levels, sections, subjects):
+    for module in (auth, titles, setup, institute, users, ai_settings, levels, sections, subjects, staff_signup):
         app.include_router(module.router)
     app.include_router(assignments.router)
     app.include_router(assignments.me_router)

@@ -49,3 +49,50 @@ def test_success_clears_the_user_counter():
     for _ in range(4):
         throttle.record_failure("1.1.1.1", "A")
     assert throttle.retry_after("1.1.1.1", "A") == 0
+
+
+# ---- the staff sign-up limit counts every attempt, not only failures ----------------------
+
+
+def make_signup(max_per_window=3, window=3600):
+    from app.ratelimit import SignupThrottle
+
+    clock = Clock()
+    return SignupThrottle(window=window, max_per_ip=max_per_window, clock=clock), clock
+
+
+def test_signup_attempts_up_to_the_limit_pass_then_the_next_waits():
+    throttle, clock = make_signup()
+    for _ in range(3):
+        assert throttle.retry_after("1.1.1.1") == 0
+        throttle.record("1.1.1.1")
+    assert throttle.retry_after("1.1.1.1") == 3600
+    clock.t += 600
+    assert throttle.retry_after("1.1.1.1") == 3000  # counts down, so Retry-After is honest
+
+
+def test_signup_limit_is_per_address_and_frees_up_after_the_window():
+    throttle, clock = make_signup()
+    for _ in range(3):
+        throttle.record("1.1.1.1")
+    assert throttle.retry_after("2.2.2.2") == 0
+    clock.t += 3600
+    assert throttle.retry_after("1.1.1.1") == 0
+
+
+def test_signup_limit_of_zero_means_off():
+    throttle, _ = make_signup(max_per_window=0)
+    for _ in range(50):
+        throttle.record("1.1.1.1")
+    assert throttle.retry_after("1.1.1.1") == 0
+
+
+def test_signup_throttle_forgets_old_addresses_so_memory_stays_bounded():
+    from app import ratelimit
+
+    throttle, clock = make_signup(max_per_window=1)
+    for n in range(ratelimit.MAX_TRACKED_KEYS + 5):
+        throttle.record(f"10.0.{n // 250}.{n % 250}")
+    clock.t += 3600
+    throttle.record("9.9.9.9")  # the clean-up runs on record
+    assert len(throttle._hits) <= 2

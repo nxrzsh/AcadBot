@@ -101,6 +101,13 @@ def _fresh_login_throttle():
 
 
 @pytest.fixture(autouse=True)
+def _fresh_signup_throttle():
+    from app.main import app, make_signup_throttle
+
+    app.state.signup_throttle = make_signup_throttle()
+
+
+@pytest.fixture(autouse=True)
 def _fresh_chat_guard():
     from app.main import app, make_chat_guard
 
