@@ -39,7 +39,7 @@ class BodySizeLimit:
                 received += len(message.get("body", b""))
                 if received > self.max_bytes:
                     # An HTTPException is passed through by FastAPI's body parsing and rendered as 413.
-                    raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=self._detail())
+                    raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail=self._detail())
             return message
 
         await self.app(scope, limited_receive, send)
@@ -49,7 +49,7 @@ class BodySizeLimit:
 
     async def _refuse(self, scope: Scope, receive: Receive, send: Send) -> None:
         response = JSONResponse(
-            {"detail": self._detail()}, status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+            {"detail": self._detail()}, status_code=status.HTTP_413_CONTENT_TOO_LARGE
         )
         await response(scope, receive, send)
 

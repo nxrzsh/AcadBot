@@ -95,7 +95,7 @@ async def confirm_attendance(
     plan = await build_plan(session, target, as_of, data)  # checked again: students may have moved
     if not plan.accepted:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The file has no valid rows to save."
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The file has no valid rows to save."
         )
 
     audit = AttendanceUpload(

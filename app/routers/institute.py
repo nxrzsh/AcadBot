@@ -124,9 +124,9 @@ async def upload_logo(
 ) -> Response:
     data = await file.read(MAX_LOGO_BYTES + 1)  # never read more than one byte over the limit
     if len(data) > MAX_LOGO_BYTES:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Logo must be 1 MB or smaller")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="Logo must be 1 MB or smaller")
     if not data:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The file is empty")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The file is empty")
     image_type = detect_image_type(data)
     if image_type is None:
         raise HTTPException(

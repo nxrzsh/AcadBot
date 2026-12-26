@@ -94,7 +94,7 @@ async def save_settings(
 ) -> AIView:
     row = await session.get(AISettings, 1)
     if body.api_key is None and (row is None or not row.api_key_encrypted):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="api_key is required")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="api_key is required")
     encrypted = encrypt(body.api_key) if body.api_key is not None else None  # may raise SecretsKeyError
     if row is None:
         row = AISettings(id=1, provider=body.provider, model=body.model, api_key_encrypted=encrypted)
