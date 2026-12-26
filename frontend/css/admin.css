@@ -34,3 +34,9 @@ table.data .btn, .badge { white-space: nowrap; }
 .doc-status.wait { color: var(--warn); }
 .doc-status.none { color: var(--muted); }
 .cell-question { min-width: 220px; overflow-wrap: anywhere; }
+
+/* Tick-lists, for choosing several sections or subjects at once. */
+.choices { border: var(--border) solid var(--line); margin: 0 0 var(--gap); padding: 8px var(--gap) var(--gap); min-width: 0; }
+.choices legend { padding: 0 6px; }
+.choice-list { max-height: 240px; overflow-y: auto; margin-bottom: 8px; }
+.choice-list .field { margin-bottom: 8px; }

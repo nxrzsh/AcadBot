@@ -87,3 +87,10 @@ export function handoverText({ instituteName, siteUrl, loginId, password }) {
     "You will be asked to choose your own password the first time you sign in.",
   ].join("\n");
 }
+
+// The line under the "assign a teacher" tick-lists: one assignment per section and subject pair.
+export function assignmentSummary(sections, subjects) {
+  if (sections < 1 || subjects < 1) return "Tick at least one section and one subject.";
+  const total = sections * subjects;
+  return `${plural(sections, "section", "sections")} × ${plural(subjects, "subject", "subjects")} = ${plural(total, "assignment", "assignments")}.`;
+}

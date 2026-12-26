@@ -122,3 +122,11 @@ test("handoverText keeps the password exactly as given, spaces and symbols inclu
   assert.ok(text.includes("Temporary password:  p&w<1> \n"), text);
   assert.ok(text.includes("Login ID: a b\n"));
 });
+
+test("assignmentSummary says how many assignments the ticked boxes will make", async () => {
+  const { assignmentSummary } = await import("../../frontend/js/format.js");
+  assert.equal(assignmentSummary(2, 3), "2 sections × 3 subjects = 6 assignments.");
+  assert.equal(assignmentSummary(1, 1), "1 section × 1 subject = 1 assignment.");
+  assert.equal(assignmentSummary(0, 3), "Tick at least one section and one subject.");
+  assert.equal(assignmentSummary(2, 0), "Tick at least one section and one subject.");
+});
