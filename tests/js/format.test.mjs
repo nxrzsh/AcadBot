@@ -100,3 +100,25 @@ test("the attendance preview says what will be saved, skipped and replaced", () 
   assert.equal(attendancePreviewText({ accepted: 5, skipped: 0, replacing: 1 }), "5 students will be saved. 1 will replace numbers uploaded earlier.");
   assert.equal(attendancePreviewText({ accepted: 0, skipped: 4, replacing: 0 }), "Nothing can be saved. 4 rows will be skipped.");
 });
+
+test("handoverText is a ready-to-send message with the address, login ID and temporary password", async () => {
+  const { handoverText } = await import("../../frontend/js/format.js");
+  const text = handoverText({ instituteName: "Greenfield University", siteUrl: "https://chat.greenfield.example/", loginId: "miyer", password: "Kq7mXw3RtB2n" });
+  assert.equal(
+    text,
+    [
+      "Greenfield University: your AcadBot account",
+      "Sign in at: https://chat.greenfield.example/",
+      "Login ID: miyer",
+      "Temporary password: Kq7mXw3RtB2n",
+      "You will be asked to choose your own password the first time you sign in.",
+    ].join("\n"),
+  );
+});
+
+test("handoverText keeps the password exactly as given, spaces and symbols included", async () => {
+  const { handoverText } = await import("../../frontend/js/format.js");
+  const text = handoverText({ instituteName: "X", siteUrl: "http://a/", loginId: "a b", password: " p&w<1> " });
+  assert.ok(text.includes("Temporary password:  p&w<1> \n"), text);
+  assert.ok(text.includes("Login ID: a b\n"));
+});

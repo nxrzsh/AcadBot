@@ -2,7 +2,7 @@
 import { button, card, confirmDialog, field, form, formDialog, h, render } from "../../ui.js";
 import { dateTime } from "../../format.js";
 import { required, tempPasswordProblem } from "../../validate.js";
-import { newTempPassword, resetPasswordDialog } from "./password_dialog.js";
+import { newTempPassword, resetPasswordDialog, showHandover } from "./password_dialog.js";
 
 const ROLES = [
   { value: "staff", label: "Teaching staff" },
@@ -37,13 +37,14 @@ export async function show({ api, content, toast, institute, user }) {
         { id: "name", label: "Full name", maxlength: 200, required: true },
         { id: "role", label: "Account type", options: ROLES, value: "staff", hint: "Administrators can manage everything on this page. Both can upload attendance for their own sections." },
         titleField(titles[0] || ""),
-        { id: "password", label: "Temporary password", value: newTempPassword(), maxlength: 72, required: true, hint: "Give this to them. They must choose their own password the first time they sign in." },
+        { id: "password", label: "Temporary password", value: newTempPassword(), maxlength: 72, required: true, hint: "You get a message to send them after you create the account. They must choose their own password the first time they sign in." },
       ],
       async onSubmit(v) {
         const problem = required(v.login_id, "The login ID") || required(v.name, "The name") || required(v.title, "The title") || tempPasswordProblem(v.password);
         if (problem) throw new Error(problem);
         await api.post("/api/admin/users", { login_id: v.login_id.trim(), name: v.name.trim(), role: v.role, title: v.title.trim(), password: v.password });
-        toast("Account created. Pass the temporary password on to them.");
+        toast("Account created.");
+        showHandover({ institute, person: { name: v.name.trim(), login_id: v.login_id.trim() }, password: v.password });
         await redraw();
       },
     });
@@ -92,7 +93,7 @@ export async function show({ api, content, toast, institute, user }) {
             "div",
             { class: "actions" },
             button("Edit", { variant: "quiet", small: true, "aria-label": `Edit ${p.name}`, onclick: () => editPerson(p) }),
-            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${p.name}`, onclick: () => resetPasswordDialog({ api, toast, person: p }) }),
+            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${p.name}`, onclick: () => resetPasswordDialog({ api, toast, person: p, institute }) }),
             p.is_active
               ? button("Turn off", { variant: "danger", small: true, "aria-label": `Turn off ${p.name}`, onclick: () => setActive(p, false) })
               : button("Turn on", { variant: "quiet", small: true, "aria-label": `Turn on ${p.name}`, onclick: () => setActive(p, true) }),

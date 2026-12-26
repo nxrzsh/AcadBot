@@ -170,7 +170,7 @@ export async function show({ api, content, toast, institute }) {
           h(
             "div",
             { class: "actions" },
-            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${s.name}`, onclick: () => resetPasswordDialog({ api, toast, person: s }) }),
+            button("Reset password", { variant: "quiet", small: true, "aria-label": `Reset password for ${s.name}`, onclick: () => resetPasswordDialog({ api, toast, person: s, institute }) }),
             button("Delete", { variant: "danger", small: true, "aria-label": `Delete ${s.name}`, onclick: () => deleteStudent(s) }),
           ),
         ),

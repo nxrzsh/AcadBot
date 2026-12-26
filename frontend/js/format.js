@@ -75,3 +75,15 @@ export function attendancePreviewText({ accepted, skipped, replacing }) {
   const replacingText = replacing ? ` ${replacing} will replace numbers uploaded earlier.` : "";
   return saved + skippedText + replacingText;
 }
+
+// The message an administrator pastes to a new or reset account holder. Shown once, because the
+// server keeps only a scrambled copy of the password and cannot show it again.
+export function handoverText({ instituteName, siteUrl, loginId, password }) {
+  return [
+    `${instituteName}: your AcadBot account`,
+    `Sign in at: ${siteUrl}`,
+    `Login ID: ${loginId}`,
+    `Temporary password: ${password}`,
+    "You will be asked to choose your own password the first time you sign in.",
+  ].join("\n");
+}
