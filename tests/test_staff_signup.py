@@ -195,3 +195,137 @@ async def test_the_list_waiting_for_the_admin_has_a_ceiling(client, session, wor
     assert full.status_code == 429
     assert "waiting" in full.json()["detail"]
     assert len(await pending(session)) == 2
+
+
+# ---- the admin's waiting list ---------------------------------------------------------------
+
+
+async def waiting(client, user):
+    return await client.get("/api/admin/staff-signups", headers=auth(user))
+
+
+async def test_the_list_shows_who_is_waiting_oldest_first_and_never_the_password(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client, login_id="first", name="First Person")
+    await ask(client, login_id="second", name="Second Person")
+    response = await waiting(client, admin)
+    assert response.status_code == 200
+    rows = response.json()
+    assert [r["login_id"] for r in rows] == ["first", "second"]
+    assert set(rows[0]) == {"id", "login_id", "name", "title", "created_at"}
+    assert "Chosen-pass-1" not in response.text and "$2" not in response.text
+
+
+@pytest.mark.parametrize("who", ["staff", "nobody"])
+async def test_only_an_admin_can_see_or_decide_requests(client, session, world, who):
+    admin, staff = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    headers = auth(staff) if who == "staff" else {}
+    expected = 403 if who == "staff" else 401
+    assert (await client.get("/api/admin/staff-signups", headers=headers)).status_code == expected
+    assert (await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=headers)).status_code == expected
+    assert (await client.delete(f"/api/admin/staff-signups/{row.id}", headers=headers)).status_code == expected
+    assert len(await pending(session)) == 1
+
+
+async def test_approving_makes_a_teaching_account_with_the_password_they_chose(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    response = await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin))
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["login_id"], body["name"], body["title"], body["role"], body["is_active"]) == (
+        "newteacher", "New Teacher", "Lecturer", "staff", True,
+    )
+    assert await pending(session) == []  # the request is gone
+    # They sign in with the password they chose, and are not forced to change it again.
+    signed_in = await client.post("/api/auth/login", json={"login_id": "NewTeacher", "password": WANTS["password"]})
+    assert signed_in.status_code == 200
+    assert signed_in.json()["must_change_password"] is False
+    token = signed_in.json()["access_token"]
+    me = (await client.get("/api/me", headers={"Authorization": f"Bearer {token}"})).json()
+    assert me["role"] == "staff"
+
+
+async def test_an_approved_teacher_has_no_sections_until_the_admin_assigns_them(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin))
+    token = (await client.post("/api/auth/login", json={"login_id": "newteacher", "password": WANTS["password"]})).json()["access_token"]
+    mine = await client.get("/api/me/assignments", headers={"Authorization": f"Bearer {token}"})
+    assert mine.status_code == 200 and mine.json() == []
+
+
+async def test_declining_removes_the_request_and_nobody_can_sign_in(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    assert (await client.delete(f"/api/admin/staff-signups/{row.id}", headers=auth(admin))).status_code == 204
+    assert await pending(session) == []
+    signed_in = await client.post("/api/auth/login", json={"login_id": "newteacher", "password": WANTS["password"]})
+    assert signed_in.status_code == 401
+    # The same login ID can be asked for again afterwards.
+    assert (await ask(client)).status_code == 202
+
+
+async def test_deciding_on_a_request_that_does_not_exist_is_404(client, session, world):
+    admin, _ = world
+    assert (await client.post("/api/admin/staff-signups/999/approve", headers=auth(admin))).status_code == 404
+    assert (await client.delete("/api/admin/staff-signups/999", headers=auth(admin))).status_code == 404
+
+
+async def test_approving_twice_does_not_make_two_accounts(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    assert (await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin))).status_code == 201
+    assert (await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin))).status_code == 404
+
+
+async def test_if_the_admin_made_that_login_in_the_meantime_approval_is_refused_and_the_request_kept(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    await make_user(session, "NEWTEACHER", Role.staff)  # the admin added them by hand
+    response = await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin))
+    assert response.status_code == 409
+    assert len(await pending(session)) == 1  # still there to decline
+
+
+async def test_requests_can_still_be_decided_after_sign_up_is_switched_off(client, session, world):
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    await client.patch("/api/admin/institute", headers=auth(admin), json={"staff_signup_enabled": False})
+    [row] = await pending(session)
+    assert (await waiting(client, admin)).json()[0]["login_id"] == "newteacher"
+    assert (await client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin))).status_code == 201
+
+
+async def test_two_admins_approving_at_the_same_moment_make_one_account(client, session, world):
+    import asyncio
+
+    from sqlalchemy import func, select
+
+    from app.models import User
+
+    admin, _ = world
+    await open_sign_up(client, admin)
+    await ask(client)
+    [row] = await pending(session)
+    results = await asyncio.gather(
+        *[client.post(f"/api/admin/staff-signups/{row.id}/approve", headers=auth(admin)) for _ in range(2)]
+    )
+    assert sorted(r.status_code for r in results) == [201, 404]
+    count = (await session.execute(select(func.count()).select_from(User).where(User.login_id == "newteacher"))).scalar_one()
+    assert count == 1
