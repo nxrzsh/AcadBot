@@ -14,6 +14,7 @@ const ROUTES = [
   { pattern: "/", access: "any", load: () => import("./screens/home.js") },
   { pattern: "/setup", access: "setup", load: () => import("./screens/setup.js") },
   { pattern: "/login", access: "anon", load: () => import("./screens/login.js") },
+  { pattern: "/signup", access: "anon", load: () => import("./screens/signup.js") },
   { pattern: "/password", access: "pending", load: () => import("./screens/password.js") },
   { pattern: "/chat", access: "student", load: () => import("./screens/chat.js") },
   { pattern: "/staff", access: "staff", load: () => import("./screens/staff.js") },

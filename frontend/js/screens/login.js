@@ -25,6 +25,7 @@ export function show({ api, session, institute, main, reload }) {
       left ? notice("info", left) : null,
       h("p", { class: "muted" }, `Use the login ID and password from ${institute.name}.`),
       el,
+      institute.staff_signup_enabled ? h("p", { class: "muted" }, "Teaching staff without an account? ", h("a", { href: "#/signup" }, "Request one")) : null,
     ),
   );
   loginId.input.focus();
