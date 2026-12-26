@@ -22,6 +22,7 @@ Errors are JSON `{"detail": "..."}`. The detail is written to be shown to a pers
 2. `GET /api/setup/status` and `POST /api/setup`: first-run setup. `POST /api/setup` needs the `X-Setup-Token` header and creates the institute and the first administrator; it works once.
 3. `GET /api/institute`: name, type, term label, whether there is a logo, and the look chosen for each side (`staff_font` and `student_font`, each `plain` or `pixel`). `GET /api/institute/logo`: the logo image.
 4. `GET /api/titles?institute_type=school|university|institute`: suggested staff titles.
+5. `POST /api/staff-signup` (`login_id`, `name`, `title`, `password`): asks for a staff account. `202` when the request is kept; `403` while the administrator has sign-up switched off (`staff_signup_enabled` in `GET /api/institute`); `409` if the login ID is taken or already asked for; `429` with `Retry-After` when one address asks too often or too many requests are waiting. The request is not an account: it works only once an administrator approves it.
 
 ## The signed-in person
 
@@ -43,7 +44,7 @@ Everything under `/api/admin/...` and the structure endpoints need an administra
 1. Institute: `GET` and `PATCH /api/admin/institute` (including `staff_font` and `student_font`), `PUT /api/admin/institute/logo` (multipart field `file`).
 2. AI provider: `GET` and `PUT /api/admin/ai`, `GET /api/admin/ai/providers`, `POST /api/admin/ai/test`. The key is write-only; reads return only its last four characters.
 3. Structure: `/api/levels`, `/api/sections`, `/api/subjects` (list, create, rename or edit, delete). A level with sections, a section with students or assignments, and a subject with assignments or attendance cannot be deleted; the error says what is in the way.
-4. Staff: `/api/admin/users` (list, create, `PATCH` to edit or turn off, `POST /{id}/reset-password`). `/api/assignments` (list, create, delete) links a staff member to a section and subject.
+4. Staff: `/api/admin/users` (list, create, `PATCH` to edit or turn off, `POST /{id}/reset-password`). `GET /api/admin/staff-signups` lists requests waiting; `POST /api/admin/staff-signups/{id}/approve` creates a teaching-staff account with the password the person chose; `DELETE /api/admin/staff-signups/{id}` declines. Turn the sign-up form on or off with `staff_signup_enabled` in `PATCH /api/admin/institute`. `/api/assignments` (list, create, delete) links a staff member to a section and subject.
 5. Students: `POST /api/admin/imports/preview` and `/confirm` (multipart `file`; confirm also needs the `file_sha256` returned by preview, and the identical file). `GET /api/admin/students?q=&section_id=&limit=&offset=` and `DELETE /api/admin/students/{id}?confirm=<student id>`.
 6. Uploads: `GET /api/admin/uploads?uploader_id=&section_id=&subject_id=&kind=&since=&until=&limit=&offset=`. `kind` is `attendance` or `document`; both kinds are listed together, newest first. Document rows add `title`, `scope`, `status`, `error`, `page_count`, `chunk_count` and, once removed, `removed_at`, `removed_by_name` and `removed_reason` (`removed` or `replaced`). Staff have the same list for their own uploads at `GET /api/me/uploads`.
 
