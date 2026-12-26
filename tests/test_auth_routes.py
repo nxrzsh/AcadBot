@@ -46,6 +46,16 @@ async def test_throttle_429_with_retry_after(client, session):
     assert (await login(client, "T1")).status_code == 429  # even the right password waits
 
 
+async def test_an_oversized_login_id_or_password_is_refused_before_the_throttle_sees_it(client, session):
+    # The throttle keeps each failed login ID in memory, so a megabyte-long one must never get that far.
+    await make_user(session, "T1", Role.staff)
+    for _ in range(30):  # more than the 20 failures an IP is allowed
+        assert (await login(client, "x" * 5000)).status_code == 422
+        assert (await login(client, "T1", "p" * 5000)).status_code == 422
+    assert (await login(client, "T1", "wrong-password")).status_code == 401  # not 429: nothing was counted
+    assert (await login(client, "x" * 100)).status_code == 401  # the longest allowed ID is an ordinary unknown user
+
+
 async def test_successful_logins_do_not_count(client, session):
     await make_user(session, "T1", Role.staff)
     for _ in range(8):
