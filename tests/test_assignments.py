@@ -120,3 +120,89 @@ async def test_delete_assignment(client, admin, teacher, world):
     assert (await client.delete(f"/api/assignments/{made['id']}", headers=auth(admin))).status_code == 204
     assert (await client.get("/api/assignments", headers=auth(admin))).json() == []
     assert (await client.delete(f"/api/assignments/{made['id']}", headers=auth(admin))).status_code == 404
+
+
+# ---- several sections and subjects at once ------------------------------------------------
+
+
+def bulk(client, user, staff, sections, subjects):
+    return client.post(
+        "/api/assignments/bulk",
+        json={"staff_id": staff.id, "section_ids": [s.id for s in sections], "subject_ids": [s.id for s in subjects]},
+        headers=auth(user),
+    )
+
+
+async def listed(client, admin):
+    return (await client.get("/api/assignments", headers=auth(admin))).json()
+
+
+async def test_bulk_assigns_every_section_and_subject_combination(client, admin, teacher, world):
+    response = await bulk(client, admin, teacher, [world["a"], world["b"]], [world["maths"], world["physics"]])
+    assert response.status_code == 201
+    assert response.json() == {"created": 4, "already_existed": 0}
+    rows = await listed(client, admin)
+    assert sorted((r["section_name"], r["subject_name"]) for r in rows) == [
+        ("A", "Maths"), ("A", "Physics"), ("B", "Maths"), ("B", "Physics"),
+    ]
+
+
+async def test_bulk_skips_what_already_exists_and_says_so(client, admin, teacher, world):
+    await assign(client, admin, teacher, world["a"], world["maths"])
+    response = await bulk(client, admin, teacher, [world["a"], world["b"]], [world["maths"]])
+    assert response.status_code == 201
+    assert response.json() == {"created": 1, "already_existed": 1}
+    assert len(await listed(client, admin)) == 2
+    # Doing the same again changes nothing and is not an error.
+    again = await bulk(client, admin, teacher, [world["a"], world["b"]], [world["maths"]])
+    assert again.json() == {"created": 0, "already_existed": 2}
+
+
+async def test_bulk_repeated_ids_in_the_request_count_once(client, admin, teacher, world):
+    response = await bulk(client, admin, teacher, [world["a"], world["a"]], [world["maths"], world["maths"]])
+    assert response.json() == {"created": 1, "already_existed": 0}
+
+
+async def test_bulk_is_all_or_nothing_when_one_id_is_unknown(client, admin, teacher, world):
+    from types import SimpleNamespace
+
+    ghost = SimpleNamespace(id=99999)
+    for sections, subjects in (([world["a"], ghost], [world["maths"]]), ([world["a"]], [world["maths"], ghost])):
+        assert (await bulk(client, admin, teacher, sections, subjects)).status_code == 404
+    assert await listed(client, admin) == []
+
+
+@pytest.mark.parametrize("which", ["no_sections", "no_subjects"])
+async def test_bulk_needs_at_least_one_of_each(client, admin, teacher, world, which):
+    sections = [] if which == "no_sections" else [world["a"]]
+    subjects = [] if which == "no_subjects" else [world["maths"]]
+    assert (await bulk(client, admin, teacher, sections, subjects)).status_code == 422
+
+
+async def test_bulk_refuses_an_absurd_number_of_combinations(client, admin, teacher, world, monkeypatch):
+    from app.routers import assignments
+
+    monkeypatch.setattr(assignments, "MAX_BULK", 3)
+    assert (await bulk(client, admin, teacher, [world["a"], world["b"]], [world["maths"], world["physics"]])).status_code == 422
+    assert await listed(client, admin) == []
+    assert (await bulk(client, admin, teacher, [world["a"], world["b"]], [world["maths"]])).status_code == 201
+
+
+async def test_bulk_only_for_active_staff_and_only_by_admin(client, admin, teacher, world, session):
+    student = await make_user(session, "s1", "student")
+    off = await make_user(session, "t2", "staff", active=False)
+    assert (await bulk(client, admin, student, [world["a"]], [world["maths"]])).status_code == 422
+    assert (await bulk(client, admin, off, [world["a"]], [world["maths"]])).status_code == 422
+    assert (await bulk(client, teacher, teacher, [world["a"]], [world["maths"]])).status_code == 403
+    assert await listed(client, admin) == []
+
+
+async def test_bulk_two_requests_at_once_do_not_create_duplicates(client, admin, teacher, world):
+    import asyncio
+
+    results = await asyncio.gather(
+        *[bulk(client, admin, teacher, [world["a"], world["b"]], [world["maths"]]) for _ in range(2)]
+    )
+    assert [r.status_code for r in results] == [201, 201]
+    assert sum(r.json()["created"] for r in results) == 2
+    assert len(await listed(client, admin)) == 2
