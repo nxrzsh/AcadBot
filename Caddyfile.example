@@ -1,4 +1,6 @@
 # Used by the "https" profile in docker-compose.yml. Caddy gets and renews the certificate itself.
 {$DOMAIN} {
+	# Tell browsers to use HTTPS for this domain from now on. Remove it if you ever need to go back to plain HTTP.
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy app:8000
 }
