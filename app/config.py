@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     LOGIN_MAX_FAILS_PER_USER: int = 5   # per (client IP, login id)
     LOGIN_MAX_FAILS_PER_IP: int = 20    # per client IP, across login ids
 
+    # Staff account requests (only when the admin has turned sign-up on). The page is public, so
+    # each address may ask a few times an hour, and the admin's waiting list has a ceiling.
+    # 0 turns either limit off.
+    STAFF_SIGNUP_WINDOW_SECONDS: int = 3600
+    STAFF_SIGNUP_MAX_PER_IP_PER_HOUR: int = 5
+    STAFF_SIGNUP_MAX_PENDING: int = 100
+
     # Every chat message costs money at the AI provider. 0 turns the limit off.
     CHAT_MAX_PER_MINUTE: int = 10       # per student
 
