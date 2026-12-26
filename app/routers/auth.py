@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,9 +19,16 @@ router = APIRouter(prefix="/api", tags=["auth"])
 _DUMMY_HASH = hash_password("not-a-real-password")
 
 
+# The same 100 characters a login ID may have when an account is made. The failed-login throttle keeps
+# the login ID in memory, so without a limit one request could park megabytes there. Passwords over
+# 72 bytes are refused anyway; the cap only keeps absurd ones out.
+MAX_LOGIN_ID = 100
+MAX_PASSWORD_CHARS = 256
+
+
 class LoginIn(BaseModel):
-    login_id: str
-    password: str
+    login_id: str = Field(max_length=MAX_LOGIN_ID)
+    password: str = Field(max_length=MAX_PASSWORD_CHARS)
 
 
 class TokenOut(BaseModel):
@@ -31,8 +38,8 @@ class TokenOut(BaseModel):
 
 
 class ChangePasswordIn(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: str = Field(max_length=MAX_PASSWORD_CHARS)
+    new_password: str = Field(max_length=MAX_PASSWORD_CHARS)
 
 
 class MeOut(BaseModel):
