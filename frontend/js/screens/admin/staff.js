@@ -1,5 +1,6 @@
 // Staff and administrator accounts, and which section and subject each teacher is assigned to.
 import { button, card, confirmDialog, field, form, formDialog, h, render } from "../../ui.js";
+import { dateTime } from "../../format.js";
 import { required, tempPasswordProblem } from "../../validate.js";
 import { newTempPassword, resetPasswordDialog } from "./password_dialog.js";
 
@@ -12,7 +13,7 @@ const ROLE_LABEL = { staff: "Teaching staff", admin: "Administrator" };
 
 export async function show({ api, content, toast, institute, user }) {
   const titles = (await api.get(`/api/titles?institute_type=${encodeURIComponent(institute.institute_type)}`)).titles;
-  const load = () => Promise.all([api.get("/api/admin/users"), api.get("/api/assignments"), api.get("/api/sections"), api.get("/api/levels"), api.get("/api/subjects")]);
+  const load = () => Promise.all([api.get("/api/admin/users"), api.get("/api/assignments"), api.get("/api/sections"), api.get("/api/levels"), api.get("/api/subjects"), api.get("/api/admin/staff-signups")]);
   const redraw = async () => paint(...(await load()));
 
   async function change(work, done) {
@@ -164,12 +165,55 @@ export async function show({ api, content, toast, institute, user }) {
     return card(h("h2", {}, "Teaching assignments"), table, needs || addForm);
   }
 
-  function paint(users, assignments, sections, levels, subjects) {
+  async function decide(request, approve) {
+    if (!approve) {
+      const yes = await confirmDialog({ title: `Decline ${request.name}'s request?`, body: "They will not get an account. They can send a new request if sign-up is still on.", confirmLabel: "Decline", danger: true });
+      if (!yes) return;
+    }
+    await change(
+      () => (approve ? api.post(`/api/admin/staff-signups/${request.id}/approve`) : api.delete(`/api/admin/staff-signups/${request.id}`)),
+      approve ? `${request.name} can now sign in. Assign their sections below.` : "Request declined.",
+    );
+  }
+
+  function requestsCard(requests) {
+    if (!requests.length) {
+      return institute.staff_signup_enabled ? card(h("h2", {}, "Requests waiting"), h("p", { class: "muted" }, "Staff sign-up is on. Requests will appear here for you to approve.")) : null;
+    }
+    const rows = requests.map((r) =>
+      h(
+        "tr",
+        {},
+        h("td", {}, r.name),
+        h("td", {}, r.login_id),
+        h("td", {}, r.title),
+        h("td", {}, dateTime(r.created_at)),
+        h(
+          "td",
+          {},
+          h(
+            "div",
+            { class: "actions" },
+            button("Approve", { small: true, "aria-label": `Approve ${r.name}`, onclick: () => decide(r, true) }),
+            button("Decline", { variant: "danger", small: true, "aria-label": `Decline ${r.name}`, onclick: () => decide(r, false) }),
+          ),
+        ),
+      ),
+    );
+    return card(
+      h("h2", {}, `Requests waiting (${requests.length})`),
+      h("p", { class: "muted" }, "Approve only people you recognise. An approved person gets a teaching account with the password they chose, and no sections until you assign them below."),
+      h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("thead", {}, h("tr", {}, ["Name", "Login ID", "Title", "Asked on", "Actions"].map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, rows))),
+    );
+  }
+
+  function paint(users, assignments, sections, levels, subjects, requests) {
     const people = users.filter((u) => u.role !== "student");
     render(
       content,
       h("h1", {}, "Staff"),
       h("datalist", { id: "title-options" }, titles.map((t) => h("option", { value: t }))),
+      requestsCard(requests),
       card(h("h2", {}, "Accounts"), people.length ? peopleTable(people) : h("p", { class: "muted" }, "No staff yet."), button("Add a staff member", { onclick: addPerson })),
       assignmentCard(people, assignments, sections, levels, subjects),
     );
